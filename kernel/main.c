@@ -71,8 +71,166 @@ static void fill_rect(const struct limine_framebuffer *fb, uint64_t x,
     }
 }
 
-static const uint8_t glyph_F[8] = {0x7e, 0x40, 0x40, 0x7c,
-                                   0x40, 0x40, 0x40, 0x00};
+static const uint8_t glyph_A[8] = {
+    0x3c, 0x42, 0x42, 0x7e, 0x42, 0x42, 0x42, 0x00,
+};
+static const uint8_t glyph_B[8] = {
+    0x7c, 0x42, 0x42, 0x7c, 0x42, 0x42, 0x7c, 0x00,
+};
+static const uint8_t glyph_C[8] = {
+    0x3c, 0x42, 0x40, 0x40, 0x40, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_D[8] = {
+    0x78, 0x44, 0x42, 0x42, 0x42, 0x44, 0x78, 0x00,
+};
+static const uint8_t glyph_E[8] = {
+    0x7e, 0x40, 0x40, 0x7c, 0x40, 0x40, 0x7e, 0x00,
+};
+static const uint8_t glyph_F[8] = {
+    0x7e, 0x40, 0x40, 0x7c, 0x40, 0x40, 0x40, 0x00,
+};
+static const uint8_t glyph_G[8] = {
+    0x3c, 0x42, 0x40, 0x4e, 0x42, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_H[8] = {
+    0x42, 0x42, 0x42, 0x7e, 0x42, 0x42, 0x42, 0x00,
+};
+static const uint8_t glyph_I[8] = {
+    0x7c, 0x10, 0x10, 0x10, 0x10, 0x10, 0x7c, 0x00,
+};
+static const uint8_t glyph_J[8] = {
+    0x0e, 0x02, 0x02, 0x02, 0x02, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_K[8] = {
+    0x42, 0x44, 0x48, 0x70, 0x48, 0x44, 0x42, 0x00,
+};
+static const uint8_t glyph_L[8] = {
+    0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7e, 0x00,
+};
+static const uint8_t glyph_M[8] = {
+    0x42, 0x66, 0x5a, 0x5a, 0x42, 0x42, 0x42, 0x00,
+};
+static const uint8_t glyph_N[8] = {
+    0x42, 0x62, 0x52, 0x4a, 0x46, 0x42, 0x42, 0x00,
+};
+static const uint8_t glyph_O[8] = {
+    0x3c, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_P[8] = {
+    0x7c, 0x42, 0x42, 0x7c, 0x40, 0x40, 0x40, 0x00,
+};
+static const uint8_t glyph_Q[8] = {
+    0x3c, 0x42, 0x42, 0x42, 0x4a, 0x44, 0x3a, 0x00,
+};
+static const uint8_t glyph_R[8] = {
+    0x7c, 0x42, 0x42, 0x7c, 0x48, 0x44, 0x42, 0x00,
+};
+static const uint8_t glyph_S[8] = {
+    0x3c, 0x42, 0x40, 0x3c, 0x02, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_T[8] = {
+    0x7c, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x00,
+};
+static const uint8_t glyph_U[8] = {
+    0x42, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3c, 0x00,
+};
+static const uint8_t glyph_V[8] = {
+    0x42, 0x42, 0x42, 0x42, 0x24, 0x24, 0x18, 0x00,
+};
+static const uint8_t glyph_W[8] = {
+    0x42, 0x42, 0x42, 0x5a, 0x5a, 0x5a, 0x24, 0x00,
+};
+static const uint8_t glyph_X[8] = {
+    0x42, 0x42, 0x24, 0x18, 0x24, 0x42, 0x42, 0x00,
+};
+static const uint8_t glyph_Y[8] = {
+    0x42, 0x42, 0x24, 0x18, 0x10, 0x10, 0x10, 0x00,
+};
+static const uint8_t glyph_Z[8] = {
+    0x7e, 0x02, 0x04, 0x08, 0x10, 0x20, 0x7e, 0x00,
+};
+static const uint8_t glyph_space[8] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+static const uint8_t glyph_exclamation[8] = {
+    0x10, 0x10, 0x10, 0x10, 0x10, 0x00, 0x10, 0x00,
+};
+static const uint8_t glyph_period[8] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+};
+static const uint8_t glyph_comma[8] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x20,
+};
+static const uint8_t glyph_question[8] = {
+    0x3c, 0x42, 0x02, 0x0c, 0x10, 0x00, 0x10, 0x00,
+};
+
+static const uint8_t *glyph_for(char c) {
+    switch (c) {
+    case 'A':
+        return glyph_A;
+    case 'B':
+        return glyph_B;
+    case 'C':
+        return glyph_C;
+    case 'D':
+        return glyph_D;
+    case 'E':
+        return glyph_E;
+    case 'F':
+        return glyph_F;
+    case 'G':
+        return glyph_G;
+    case 'H':
+        return glyph_H;
+    case 'I':
+        return glyph_I;
+    case 'J':
+        return glyph_J;
+    case 'K':
+        return glyph_K;
+    case 'L':
+        return glyph_L;
+    case 'M':
+        return glyph_M;
+    case 'N':
+        return glyph_N;
+    case 'O':
+        return glyph_O;
+    case 'P':
+        return glyph_P;
+    case 'Q':
+        return glyph_Q;
+    case 'R':
+        return glyph_R;
+    case 'S':
+        return glyph_S;
+    case 'T':
+        return glyph_T;
+    case 'U':
+        return glyph_U;
+    case 'V':
+        return glyph_V;
+    case 'W':
+        return glyph_W;
+    case 'X':
+        return glyph_X;
+    case 'Y':
+        return glyph_Y;
+    case 'Z':
+        return glyph_Z;
+    case ' ':
+        return glyph_space;
+    case '!':
+        return glyph_exclamation;
+    case '.':
+        return glyph_period;
+    case ',':
+        return glyph_comma;
+    default:
+        return glyph_question;
+    }
+}
 
 static void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x,
                         uint64_t y, const uint8_t glyph[8], uint32_t color) {
@@ -94,6 +252,17 @@ static void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x,
             }
             mask >>= 1;
         }
+    }
+}
+
+static void draw_text8(const struct limine_framebuffer *fb, uint64_t x,
+                       uint64_t y, const char *text, uint32_t color) {
+    while (*text != '\0') {
+        draw_glyph8(fb, x, y, glyph_for(*text++), color);
+        if (fb->width - x <= 8) {
+            break;
+        }
+        x += 8;
     }
 }
 
@@ -122,8 +291,10 @@ void kernel_main(void) {
         loop();
     }
 
-    fill_rect(fb, 0, 0, 8, 8, make_color(fb, 0, 0, 255));
-    draw_glyph8(fb, 0, 0, glyph_F, make_color(fb, 255, 255, 255));
+    const char text[] = "HELLO, WORLD!";
+    uint64_t width = 8 * (sizeof(text) - 1);
+    fill_rect(fb, 0, 0, width, 8, make_color(fb, 0, 0, 255));
+    draw_text8(fb, 0, 0, text, make_color(fb, 255, 255, 255));
 
     debug_println("V");
 
