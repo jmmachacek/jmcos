@@ -55,18 +55,44 @@ static void fill_rect(const struct limine_framebuffer *fb, uint64_t x,
         return;
     }
 
-    uint64_t avail_width = fb->width - x;
-    if (avail_width < width) {
-        width = avail_width;
+    uint64_t visible_width = fb->width - x;
+    if (visible_width < width) {
+        width = visible_width;
     }
-    uint64_t avail_height = fb->height - y;
-    if (avail_height < height) {
-        height = avail_height;
+    uint64_t visible_height = fb->height - y;
+    if (visible_height < height) {
+        height = visible_height;
     }
 
     for (uint64_t py = y; py < y + height; ++py) {
         for (uint64_t px = x; px < x + width; ++px) {
             put_pixel(fb, px, py, color);
+        }
+    }
+}
+
+static const uint8_t glyph_F[8] = {0x7e, 0x40, 0x40, 0x7c,
+                                   0x40, 0x40, 0x40, 0x00};
+
+static void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x,
+                        uint64_t y, const uint8_t glyph[8], uint32_t color) {
+    uint64_t width = fb->width - x;
+    if (width > 8) {
+        width = 8;
+    }
+    uint64_t height = fb->height - y;
+    if (height > 8) {
+        height = 8;
+    }
+
+    for (uint64_t dy = 0; dy < height; ++dy) {
+        uint8_t row = glyph[dy];
+        uint8_t mask = 0x80;
+        for (uint64_t dx = 0; dx < width; ++dx) {
+            if (row & mask) {
+                put_pixel(fb, x + dx, y + dy, color);
+            }
+            mask >>= 1;
         }
     }
 }
@@ -96,8 +122,8 @@ void kernel_main(void) {
         loop();
     }
 
-    fill_rect(fb, 0, 0, 32, 32, make_color(fb, 255, 255, 255));
-    debug_println("D");
+    fill_rect(fb, 0, 0, 8, 8, make_color(fb, 0, 0, 255));
+    draw_glyph8(fb, 0, 0, glyph_F, make_color(fb, 255, 255, 255));
 
     debug_println("V");
 
