@@ -48,6 +48,29 @@ static void put_pixel(const struct limine_framebuffer *fb, uint64_t x,
     pixels[i] = color;
 }
 
+static void fill_rect(const struct limine_framebuffer *fb, uint64_t x,
+                      uint64_t y, uint64_t width, uint64_t height,
+                      uint32_t color) {
+    if (width == 0 || height == 0) {
+        return;
+    }
+
+    uint64_t avail_width = fb->width - x;
+    if (avail_width < width) {
+        width = avail_width;
+    }
+    uint64_t avail_height = fb->height - y;
+    if (avail_height < height) {
+        height = avail_height;
+    }
+
+    for (uint64_t py = y; py < y + height; ++py) {
+        for (uint64_t px = x; px < x + width; ++px) {
+            put_pixel(fb, px, py, color);
+        }
+    }
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_println("!");
@@ -73,12 +96,7 @@ void kernel_main(void) {
         loop();
     }
 
-    uint32_t white = make_color(fb, 255, 255, 255);
-    for (uint64_t y = 0; y < fb->height && y < 32; ++y) {
-        for (uint64_t x = 0; x < fb->width && x < 32; ++x) {
-            put_pixel(fb, x, y, white);
-        }
-    }
+    fill_rect(fb, 0, 0, 32, 32, make_color(fb, 255, 255, 255));
     debug_println("D");
 
     debug_println("V");
