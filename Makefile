@@ -8,7 +8,7 @@ LIMINE_VERSION := 12.9.6
 LIMINE_ARCHIVE := build/limine-$(LIMINE_VERSION).tar.gz
 HOST_CC := cc
 
-.PHONY: help check-tools kernel iso clean
+.PHONY: help check-tools kernel iso run clean
 
 .DELETE_ON_ERROR:
 
@@ -17,6 +17,7 @@ help:
 	    'make check-tools    Check required build tools and emulator' \
 	    'make kernel         Compile and link the kernel' \
 	    'make iso            Create a bootable ISO image' \
+	    'make run            Build the ISO and launch QEMU' \
 	    'make clean          Remove generated files'
 
 check-tools:
@@ -71,6 +72,16 @@ build/jmcos.iso: build/kernel.elf limine.conf build/limine/.prepared Makefile
 	build/limine/limine bios-install $@
 
 iso: build/jmcos.iso
+
+run: build/jmcos.iso
+	qemu-system-x86_64 \
+	    -accel tcg \
+	    -m 128M \
+	    -cdrom $< \
+	    -boot d \
+	    -debugcon stdio \
+	    -no-reboot \
+	    -no-shutdown
 
 clean:
 	rm -rf build
