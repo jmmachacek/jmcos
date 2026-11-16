@@ -47,6 +47,29 @@ void kernel_main(void) {
         loop();
     }
 
+    struct limine_framebuffer *fb =
+        framebuffer_request.response->framebuffers[0];
+    if (!(fb->memory_model == LIMINE_FRAMEBUFFER_RGB && fb->bpp == 32 &&
+          fb->red_mask_size == 8 && fb->green_mask_size == 8 &&
+          fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
+          fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
+          fb->pitch % sizeof(uint32_t) == 0)) {
+        debug_println("P");
+        loop();
+    }
+
+    volatile uint32_t *pixels = fb->address;
+    uint64_t stride = fb->pitch / sizeof(uint32_t);
+    for (uint64_t y = 0; y < fb->height && y < 32; ++y) {
+        for (uint64_t x = 0; x < fb->width && x < 32; ++x) {
+            uint64_t i = y * stride + x;
+            pixels[i] = (0xFFu << fb->red_mask_shift) |
+                        (0xFFu << fb->green_mask_shift) |
+                        (0xFFu << fb->blue_mask_shift);
+        }
+    }
+    debug_println("D");
+
     debug_println("V");
 
     loop();
