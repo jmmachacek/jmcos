@@ -2,7 +2,7 @@
 
 # Compile for the PC we will emulate, rather than for the Mac running make.
 KERNEL_CC := x86_64-elf-gcc
-KERNEL_CFLAGS := -std=c11 -ffreestanding -mno-red-zone -fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
+KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mno-red-zone -fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
 
 .PHONY: help check-tools kernel-object clean
 
