@@ -33,6 +33,21 @@ static void loop(void) {
     }
 }
 
+static uint32_t make_color(const struct limine_framebuffer *fb, uint8_t red,
+                           uint8_t green, uint8_t blue) {
+    return ((uint32_t)red << fb->red_mask_shift) |
+           ((uint32_t)green << fb->green_mask_shift) |
+           ((uint32_t)blue << fb->blue_mask_shift);
+}
+
+static void put_pixel(const struct limine_framebuffer *fb, uint64_t x,
+                      uint64_t y, uint32_t color) {
+    volatile uint32_t *pixels = fb->address;
+    uint64_t stride = fb->pitch / sizeof(uint32_t);
+    uint64_t i = y * stride + x;
+    pixels[i] = color;
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_println("!");
@@ -58,14 +73,10 @@ void kernel_main(void) {
         loop();
     }
 
-    volatile uint32_t *pixels = fb->address;
-    uint64_t stride = fb->pitch / sizeof(uint32_t);
+    uint32_t white = make_color(fb, 255, 255, 255);
     for (uint64_t y = 0; y < fb->height && y < 32; ++y) {
         for (uint64_t x = 0; x < fb->width && x < 32; ++x) {
-            uint64_t i = y * stride + x;
-            pixels[i] = (0xFFu << fb->red_mask_shift) |
-                        (0xFFu << fb->green_mask_shift) |
-                        (0xFFu << fb->blue_mask_shift);
+            put_pixel(fb, x, y, white);
         }
     }
     debug_println("D");
