@@ -16,8 +16,8 @@ void console_putc(struct console *con, char c) {
         if (con->row == total_rows) {
             scroll_up(con->fb, 8, con->bg_color);
             con->row = total_rows - 1;
-            fill_rect(con->fb, 0, con->row * 8, con->fb->width,
-                      con->fb->height - con->row * 8, con->bg_color);
+            fill_rect(con->fb, 0, con->row * 8, con->fb->width, con->fb->height - con->row * 8,
+                      con->bg_color);
         }
 
         if (c == '\n') {

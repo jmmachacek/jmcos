@@ -62,11 +62,9 @@ void kernel_main(void) {
         loop();
     }
 
-    struct limine_framebuffer *fb =
-        framebuffer_request.response->framebuffers[0];
-    if (!(fb->memory_model == LIMINE_FRAMEBUFFER_RGB && fb->bpp == 32 &&
-          fb->red_mask_size == 8 && fb->green_mask_size == 8 &&
-          fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
+    struct limine_framebuffer *fb = framebuffer_request.response->framebuffers[0];
+    if (!(fb->memory_model == LIMINE_FRAMEBUFFER_RGB && fb->bpp == 32 && fb->red_mask_size == 8 &&
+          fb->green_mask_size == 8 && fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
           fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
           fb->pitch % sizeof(uint32_t) == 0)) {
         debug_write("fatal: framebuffer is not valid\n");
@@ -83,8 +81,7 @@ void kernel_main(void) {
 
     console_clear(&con);
 
-    if (memmap_request.response == NULL ||
-        memmap_request.response->entry_count == 0) {
+    if (memmap_request.response == NULL || memmap_request.response->entry_count == 0) {
         console_write(&con, "fatal: memmap request failed\n");
         loop();
     }
@@ -95,19 +92,11 @@ void kernel_main(void) {
     }
 
     uint64_t usable_bytes = 0;
-    struct limine_memmap_entry *usable_entry = NULL;
     for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
         struct limine_memmap_entry *entry = memmap_request.response->entries[i];
         if (entry->type == LIMINE_MEMMAP_USABLE) {
             usable_bytes += entry->length;
-            if (usable_entry == NULL && entry->length > 0) {
-                usable_entry = entry;
-            }
         }
-    }
-    if (usable_entry == NULL) {
-        console_write(&con, "fatal: no usable memory found\n");
-        loop();
     }
 
     console_write(&con, "Framebuffer: ");
@@ -134,31 +123,23 @@ void kernel_main(void) {
     console_write(&con, "Usable RAM (bytes): ");
     console_write_u64(&con, usable_bytes);
     console_putc(&con, '\n');
-
-    uint64_t hhdm_offset = hhdm_request.response->offset;
-    console_write(&con, "HHDM offset: ");
-    console_write_hex64(&con, hhdm_offset);
-    console_putc(&con, '\n');
-    console_write(&con, "Usable physical: ");
-    console_write_hex64(&con, usable_entry->base);
-    console_putc(&con, '\n');
-    console_write(&con, "Usable virtual: ");
-    console_write_hex64(&con, usable_entry->base + hhdm_offset);
-    console_putc(&con, '\n');
     console_putc(&con, '\n');
 
-    struct page_allocator allocator = {.memmap = memmap_request.response};
+    struct page_allocator allocator = {
+        .memmap = memmap_request.response,
+        .hhdm_offset = hhdm_request.response->offset,
+    };
 
     uint64_t frame1;
     if (!page_alloc(&allocator, &frame1)) {
         console_write(&con, "error: failed to allocate frame1\n");
     } else {
-        page_zero((void *)(frame1 + hhdm_offset));
+        page_zero((void *)(frame1 + allocator.hhdm_offset));
         console_write(&con, "Allocated frame 1: ");
         console_write_hex64(&con, frame1);
         console_putc(&con, '\n');
 
-        volatile uint64_t *words = (volatile uint64_t *)(frame1 + hhdm_offset);
+        volatile uint64_t *words = (volatile uint64_t *)(frame1 + allocator.hhdm_offset);
         words[0] = 0x1122334455667788ULL;
         words[PAGE_SIZE / sizeof(*words) - 1] = 0x8877665544332211ULL;
 
@@ -168,16 +149,18 @@ void kernel_main(void) {
         console_write(&con, "Frame 1 last: ");
         console_write_hex64(&con, words[PAGE_SIZE / sizeof(*words) - 1]);
         console_putc(&con, '\n');
+        page_free(&allocator, frame1);
     }
 
     uint64_t frame2;
     if (!page_alloc(&allocator, &frame2)) {
         console_write(&con, "error: failed to allocate frame2\n");
     } else {
-        page_zero((void *)(frame2 + hhdm_offset));
+        page_zero((void *)(frame2 + allocator.hhdm_offset));
         console_write(&con, "Allocated frame 2: ");
         console_write_hex64(&con, frame2);
         console_putc(&con, '\n');
+        page_free(&allocator, frame2);
     }
 
     debug_write("success: initialization complete\n");

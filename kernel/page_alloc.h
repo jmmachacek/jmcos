@@ -8,15 +8,21 @@
 
 #define PAGE_SIZE 4096u
 
+struct free_page;
+
 struct page_allocator {
     const struct limine_memmap_response *memmap;
     uint64_t next_entry;
     uint64_t next;
     uint64_t remaining_pages;
+    uint64_t hhdm_offset;
+    struct free_page *free_head;
 };
 
 bool page_alloc(struct page_allocator *allocator, uint64_t *physical_out);
 
 void page_zero(void *page);
+
+void page_free(struct page_allocator *allocator, uint64_t physical);
 
 #endif

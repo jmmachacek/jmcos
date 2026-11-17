@@ -1,22 +1,19 @@
 #include "graphics.h"
 
-uint32_t make_color(const struct limine_framebuffer *fb, uint8_t red,
-                    uint8_t green, uint8_t blue) {
-    return ((uint32_t)red << fb->red_mask_shift) |
-           ((uint32_t)green << fb->green_mask_shift) |
+uint32_t make_color(const struct limine_framebuffer *fb, uint8_t red, uint8_t green, uint8_t blue) {
+    return ((uint32_t)red << fb->red_mask_shift) | ((uint32_t)green << fb->green_mask_shift) |
            ((uint32_t)blue << fb->blue_mask_shift);
 }
 
-static void put_pixel(const struct limine_framebuffer *fb, uint64_t x,
-                      uint64_t y, uint32_t color) {
+static void put_pixel(const struct limine_framebuffer *fb, uint64_t x, uint64_t y, uint32_t color) {
     volatile uint32_t *pixels = fb->address;
     uint64_t stride = fb->pitch / sizeof(uint32_t);
     uint64_t i = y * stride + x;
     pixels[i] = color;
 }
 
-void fill_rect(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
-               uint64_t width, uint64_t height, uint32_t color) {
+void fill_rect(const struct limine_framebuffer *fb, uint64_t x, uint64_t y, uint64_t width,
+               uint64_t height, uint32_t color) {
     if (width == 0 || height == 0) {
         return;
     }
@@ -60,8 +57,7 @@ void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
     }
 }
 
-void scroll_up(const struct limine_framebuffer *fb, uint64_t delta,
-               uint32_t bg_color) {
+void scroll_up(const struct limine_framebuffer *fb, uint64_t delta, uint32_t bg_color) {
     if (delta == 0) {
         return;
     }
