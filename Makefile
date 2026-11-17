@@ -85,8 +85,25 @@ build/jmcos.iso: build/kernel.elf limine.conf build/limine/.prepared Makefile
 
 iso: build/jmcos.iso
 
+# Allow Cocoa two seconds to cache the corner preference, then unset it globally.
 run: build/jmcos.iso
-	qemu-system-x86_64 \
+	@set -e; \
+	    corner_reset_pid=; \
+	    cleanup() { \
+	        if [ -n "$$corner_reset_pid" ]; then \
+	            kill "$$corner_reset_pid" 2>/dev/null || :; \
+	            wait "$$corner_reset_pid" 2>/dev/null || :; \
+	        fi; \
+	        defaults delete -g NSConvolutionOverride1 >/dev/null 2>&1 || :; \
+	    }; \
+	    trap cleanup EXIT; \
+	    trap 'exit 129' HUP; \
+	    trap 'exit 130' INT; \
+	    trap 'exit 143' TERM; \
+	    defaults write -g NSConvolutionOverride1 -float 0.01; \
+	    (sleep 2; defaults delete -g NSConvolutionOverride1 || :) >/dev/null 2>&1 & \
+	    corner_reset_pid=$$!; \
+	    qemu-system-x86_64 \
 	    -accel tcg \
 	    -m 128M \
 	    -cdrom $< \
