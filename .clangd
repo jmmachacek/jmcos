@@ -5,6 +5,11 @@ CompileFlags:
         - -std=c11
         - -ffreestanding
         - -mcmodel=kernel
+        - -mgeneral-regs-only
         - -mno-red-zone
         - -fno-stack-protector
         - -fno-pie
+        - -Wall
+        - -Wextra
+        - -Werror
+        - -g

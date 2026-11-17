@@ -3,7 +3,7 @@
 # Compile for the PC we will emulate, rather than for the Mac running make.
 KERNEL_CC := x86_64-elf-gcc
 KERNEL_LD := x86_64-elf-ld
-KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mno-red-zone -fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
+KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone -fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
 LIMINE_VERSION := 12.9.6
 LIMINE_ARCHIVE := build/limine-$(LIMINE_VERSION).tar.gz
 HOST_CC := cc
@@ -32,7 +32,11 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/graphics.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h Makefile
+	mkdir -p build
+	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/console.o: kernel/console.c kernel/console.h kernel/graphics.h kernel/font.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -44,8 +48,8 @@ build/font.o: kernel/font.c kernel/font.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel.elf: build/kernel.o build/graphics.o build/font.o kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/graphics.o build/font.o
+build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o
 
 $(LIMINE_ARCHIVE):
 	mkdir -p build

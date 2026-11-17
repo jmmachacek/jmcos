@@ -1,0 +1,25 @@
+#include "console.h"
+#include "font.h"
+#include "graphics.h"
+
+void console_putc(struct console *con, char c) {
+    uint64_t total_cols = con->fb->width / 8;
+    uint64_t total_rows = con->fb->height / 8;
+    if (total_cols == 0 || con->row == total_rows) {
+        return;
+    }
+
+    if (c == '\n' || con->col == total_cols) {
+        con->col = 0;
+        ++con->row;
+        if (c == '\n' || con->row == total_rows) {
+            return;
+        }
+    }
+
+    uint64_t x = con->col * 8;
+    uint64_t y = con->row * 8;
+    fill_rect(con->fb, x, y, 8, 8, con->bg_color);
+    draw_glyph8(con->fb, x, y, font[(unsigned char)c], con->fg_color);
+    ++con->col;
+}

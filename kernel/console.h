@@ -1,0 +1,16 @@
+#ifndef JMCOS_CONSOLE_H
+#define JMCOS_CONSOLE_H
+
+#include "limine.h"
+
+struct console {
+    const struct limine_framebuffer *fb;
+    uint64_t col;
+    uint64_t row;
+    uint32_t fg_color;
+    uint32_t bg_color;
+};
+
+void console_putc(struct console *con, char c);
+
+#endif
