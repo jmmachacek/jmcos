@@ -12,4 +12,7 @@ void fill_rect(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
 void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
                  const uint8_t glyph[8], uint32_t color);
 
+void scroll_up(const struct limine_framebuffer *fb, uint64_t pixels,
+               uint32_t bg_color);
+
 #endif

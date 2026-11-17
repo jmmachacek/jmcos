@@ -5,14 +5,22 @@
 void console_putc(struct console *con, char c) {
     uint64_t total_cols = con->fb->width / 8;
     uint64_t total_rows = con->fb->height / 8;
-    if (total_cols == 0 || con->row == total_rows) {
+    if (total_cols == 0 || total_rows == 0) {
         return;
     }
 
     if (c == '\n' || con->col == total_cols) {
         con->col = 0;
         ++con->row;
-        if (c == '\n' || con->row == total_rows) {
+
+        if (con->row == total_rows) {
+            scroll_up(con->fb, 8, con->bg_color);
+            con->row = total_rows - 1;
+            fill_rect(con->fb, 0, con->row * 8, con->fb->width,
+                      con->fb->height - con->row * 8, con->bg_color);
+        }
+
+        if (c == '\n') {
             return;
         }
     }

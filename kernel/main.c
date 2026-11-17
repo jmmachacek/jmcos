@@ -66,7 +66,10 @@ void kernel_main(void) {
         .bg_color = make_color(fb, 0, 0, 255),
     };
     console_clear(&con);
-    console_write(&con, "Ready!\n");
+    for (uint64_t i = 0; i < fb->height / 8; ++i) {
+        console_write(&con, "Line\n");
+    }
+    console_write(&con, "After scroll");
 
     debug_write("V\n");
 

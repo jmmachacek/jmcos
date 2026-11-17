@@ -59,3 +59,23 @@ void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
         }
     }
 }
+
+void scroll_up(const struct limine_framebuffer *fb, uint64_t delta,
+               uint32_t bg_color) {
+    if (delta == 0) {
+        return;
+    }
+    if (delta >= fb->height) {
+        fill_rect(fb, 0, 0, fb->width, fb->height, bg_color);
+        return;
+    }
+
+    volatile uint32_t *pixels = fb->address;
+    uint64_t stride = fb->pitch / sizeof(uint32_t);
+    for (uint64_t y = 0; y < fb->height - delta; ++y) {
+        for (uint64_t x = 0; x < fb->width; ++x) {
+            pixels[y * stride + x] = pixels[(y + delta) * stride + x];
+        }
+    }
+    fill_rect(fb, 0, fb->height - delta, fb->width, delta, bg_color);
+}
