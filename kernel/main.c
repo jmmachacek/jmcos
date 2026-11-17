@@ -61,17 +61,12 @@ void kernel_main(void) {
         loop();
     }
 
-    const char text[] = "Hello, world!";
-    uint64_t width = 8 * (sizeof(text) - 1);
-    fill_rect(fb, 0, 0, width, 8, make_color(fb, 0, 0, 255));
-    draw_text8(fb, 0, 0, text, make_color(fb, 255, 255, 255));
-
     struct console con = {
         .fb = fb,
-        .row = 1,
         .fg_color = make_color(fb, 255, 255, 255),
         .bg_color = make_color(fb, 0, 0, 255),
     };
+    console_write(&con, "Hello, world!\n");
     console_write(&con, "Boot ");
     console_write(&con, "OK!\nKernel ready.");
 

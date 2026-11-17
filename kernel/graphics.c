@@ -1,5 +1,4 @@
 #include "graphics.h"
-#include "font.h"
 
 uint32_t make_color(const struct limine_framebuffer *fb, uint8_t red,
                     uint8_t green, uint8_t blue) {
@@ -58,16 +57,5 @@ void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
             }
             mask >>= 1;
         }
-    }
-}
-
-void draw_text8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
-                const char *text, uint32_t color) {
-    while (*text != '\0') {
-        draw_glyph8(fb, x, y, font[(uint64_t)*text++], color);
-        if (fb->width - x <= 8) {
-            break;
-        }
-        x += 8;
     }
 }

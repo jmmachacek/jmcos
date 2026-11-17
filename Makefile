@@ -40,7 +40,7 @@ build/console.o: kernel/console.c kernel/console.h kernel/graphics.h kernel/font
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/font.h kernel/limine.h Makefile
+build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
