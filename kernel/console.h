@@ -13,4 +13,6 @@ struct console {
 
 void console_putc(struct console *con, char c);
 
+void console_write(struct console *con, const char *text);
+
 #endif

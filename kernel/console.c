@@ -23,3 +23,9 @@ void console_putc(struct console *con, char c) {
     draw_glyph8(con->fb, x, y, font[(unsigned char)c], con->fg_color);
     ++con->col;
 }
+
+void console_write(struct console *con, const char *text) {
+    while (*text != '\0') {
+        console_putc(con, *text++);
+    }
+}
