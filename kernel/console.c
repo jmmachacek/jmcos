@@ -57,6 +57,16 @@ void console_write_u64(struct console *con, uint64_t value) {
     }
 }
 
+void console_write_hex64(struct console *con, uint64_t value) {
+    console_putc(con, '0');
+    console_putc(con, 'x');
+
+    static const char digits[20] = "0123456789abcdef";
+    for (uint64_t shift = 64; shift > 0; shift -= 4) {
+        console_putc(con, digits[(value >> (shift - 4)) & 0xFu]);
+    }
+}
+
 void console_clear(struct console *con) {
     fill_rect(con->fb, 0, 0, con->fb->width, con->fb->height, con->bg_color);
     con->col = 0;

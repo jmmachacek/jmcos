@@ -17,6 +17,8 @@ void console_write(struct console *con, const char *text);
 
 void console_write_u64(struct console *con, uint64_t value);
 
+void console_write_hex64(struct console *con, uint64_t value);
+
 void console_clear(struct console *con);
 
 #endif

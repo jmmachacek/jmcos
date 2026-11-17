@@ -74,6 +74,8 @@ void kernel_main(void) {
         .bg_color = make_color(fb, 0, 0, 255),
     };
 
+    console_clear(&con);
+
     if (memmap_request.response == NULL ||
         memmap_request.response->entry_count == 0) {
         console_write(&con, "fatal: memmap request failed\n");
@@ -93,10 +95,22 @@ void kernel_main(void) {
     console_putc(&con, 'x');
     console_write_u64(&con, fb->height);
     console_putc(&con, '\n');
-
-    console_write(&con, "Memory map entries: ");
-    console_write_u64(&con, memmap_request.response->entry_count);
     console_putc(&con, '\n');
+
+    console_write(&con, "Memory map entries (");
+    console_write_u64(&con, memmap_request.response->entry_count);
+    console_write(&con, "):\n");
+    for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
+        console_write(&con, "  base=");
+        console_write_hex64(&con, memmap_request.response->entries[i]->base);
+        console_write(&con, " length=");
+        console_write_hex64(&con, memmap_request.response->entries[i]->length);
+        console_write(&con, " type=");
+        console_write_hex64(&con, memmap_request.response->entries[i]->type);
+        console_putc(&con, '\n');
+    }
+    console_putc(&con, '\n');
+
     console_write(&con, "Usable RAM (bytes): ");
     console_write_u64(&con, usable_bytes);
     console_putc(&con, '\n');
