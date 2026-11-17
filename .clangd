@@ -1,5 +1,6 @@
 CompileFlags:
     Add:
+        - -xc
         - --target=x86_64-unknown-none-elf
         - -std=c11
         - -ffreestanding

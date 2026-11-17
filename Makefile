@@ -32,12 +32,20 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/graphics.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel.elf: build/kernel.o kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ $<
+build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/font.h kernel/limine.h Makefile
+	mkdir -p build
+	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/font.o: kernel/font.c kernel/font.h Makefile
+	mkdir -p build
+	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel.elf: build/kernel.o build/graphics.o build/font.o kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/graphics.o build/font.o
 
 $(LIMINE_ARCHIVE):
 	mkdir -p build
