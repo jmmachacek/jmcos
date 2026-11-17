@@ -24,11 +24,10 @@ static void debug_putc(uint8_t byte) {
     __asm__ volatile("outb %0, $0xe9" : : "a"(byte));
 }
 
-static void debug_println(const char *str) {
+static void debug_write(const char *str) {
     while (*str != '\0') {
         debug_putc(*str++);
     }
-    debug_putc('\n');
 }
 
 static void loop(void) {
@@ -38,15 +37,15 @@ static void loop(void) {
 
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
-        debug_println("!");
+        debug_write("!\n");
         loop();
     }
 
-    debug_println("K");
+    debug_write("K\n");
 
     if (framebuffer_request.response == 0 ||
         framebuffer_request.response->framebuffer_count == 0) {
-        debug_println("F");
+        debug_write("F\n");
         loop();
     }
 
@@ -57,7 +56,7 @@ void kernel_main(void) {
           fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
           fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
           fb->pitch % sizeof(uint32_t) == 0)) {
-        debug_println("P");
+        debug_write("P\n");
         loop();
     }
 
@@ -70,7 +69,7 @@ void kernel_main(void) {
     console_write(&con, "Boot ");
     console_write(&con, "OK!\nKernel ready.");
 
-    debug_println("V");
+    debug_write("V\n");
 
     loop();
 }
