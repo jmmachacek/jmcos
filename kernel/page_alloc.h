@@ -1,0 +1,16 @@
+#ifndef JMCOS_PAGE_ALLOC_H
+#define JMCOS_PAGE_ALLOC_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define PAGE_SIZE 4096u
+
+struct page_allocator {
+    uint64_t next;
+    uint64_t remaining_pages;
+};
+
+bool page_alloc(struct page_allocator *allocator, uint64_t *physical_out);
+
+#endif

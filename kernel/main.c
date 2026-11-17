@@ -2,6 +2,7 @@
 
 #include "console.h"
 #include "graphics.h"
+#include "page_alloc.h"
 
 #include "limine.h"
 
@@ -144,6 +145,30 @@ void kernel_main(void) {
     console_write(&con, "Usable virtual: ");
     console_write_hex64(&con, usable_entry->base + hhdm_offset);
     console_putc(&con, '\n');
+    console_putc(&con, '\n');
+
+    struct page_allocator allocator = {
+        .next = usable_entry->base,
+        .remaining_pages = usable_entry->length / PAGE_SIZE,
+    };
+
+    uint64_t frame1;
+    if (!page_alloc(&allocator, &frame1)) {
+        console_write(&con, "error: failed to allocate frame1\n");
+    } else {
+        console_write(&con, "Allocated frame 1: ");
+        console_write_hex64(&con, frame1);
+        console_putc(&con, '\n');
+    }
+
+    uint64_t frame2;
+    if (!page_alloc(&allocator, &frame2)) {
+        console_write(&con, "error: failed to allocate frame2\n");
+    } else {
+        console_write(&con, "Allocated frame 2: ");
+        console_write_hex64(&con, frame2);
+        console_putc(&con, '\n');
+    }
 
     debug_write("success: initialization complete\n");
 
