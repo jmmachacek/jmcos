@@ -65,9 +65,8 @@ void kernel_main(void) {
         .fg_color = make_color(fb, 255, 255, 255),
         .bg_color = make_color(fb, 0, 0, 255),
     };
-    console_write(&con, "Hello, world!\n");
-    console_write(&con, "Boot ");
-    console_write(&con, "OK!\nKernel ready.");
+    console_clear(&con);
+    console_write(&con, "Ready!\n");
 
     debug_write("V\n");
 

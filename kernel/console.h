@@ -15,4 +15,6 @@ void console_putc(struct console *con, char c);
 
 void console_write(struct console *con, const char *text);
 
+void console_clear(struct console *con);
+
 #endif

@@ -29,3 +29,9 @@ void console_write(struct console *con, const char *text) {
         console_putc(con, *text++);
     }
 }
+
+void console_clear(struct console *con) {
+    fill_rect(con->fb, 0, 0, con->fb->width, con->fb->height, con->bg_color);
+    con->col = 0;
+    con->row = 0;
+}
