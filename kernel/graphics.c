@@ -34,15 +34,15 @@ void fill_rect(const struct limine_framebuffer *fb, uint64_t x, uint64_t y, uint
     }
 }
 
-void draw_glyph8(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
-                 const uint8_t glyph[8], uint32_t color) {
+void draw_glyph(const struct limine_framebuffer *fb, uint64_t x, uint64_t y,
+                const uint8_t glyph[FONT_HEIGHT], uint32_t color) {
     uint64_t width = fb->width - x;
-    if (width > 8) {
-        width = 8;
+    if (width > FONT_WIDTH) {
+        width = FONT_WIDTH;
     }
     uint64_t height = fb->height - y;
-    if (height > 8) {
-        height = 8;
+    if (height > FONT_HEIGHT) {
+        height = FONT_HEIGHT;
     }
 
     for (uint64_t dy = 0; dy < height; ++dy) {

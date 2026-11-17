@@ -3,8 +3,8 @@
 #include "graphics.h"
 
 void console_putc(struct console *con, char c) {
-    uint64_t total_cols = con->fb->width / 8;
-    uint64_t total_rows = con->fb->height / 8;
+    uint64_t total_cols = con->fb->width / FONT_WIDTH;
+    uint64_t total_rows = con->fb->height / FONT_HEIGHT;
     if (total_cols == 0 || total_rows == 0) {
         return;
     }
@@ -14,10 +14,10 @@ void console_putc(struct console *con, char c) {
         ++con->row;
 
         if (con->row == total_rows) {
-            scroll_up(con->fb, 8, con->bg_color);
+            scroll_up(con->fb, FONT_HEIGHT, con->bg_color);
             con->row = total_rows - 1;
-            fill_rect(con->fb, 0, con->row * 8, con->fb->width, con->fb->height - con->row * 8,
-                      con->bg_color);
+            fill_rect(con->fb, 0, con->row * FONT_HEIGHT, con->fb->width,
+                      con->fb->height - con->row * FONT_HEIGHT, con->bg_color);
         }
 
         if (c == '\n') {
@@ -25,10 +25,10 @@ void console_putc(struct console *con, char c) {
         }
     }
 
-    uint64_t x = con->col * 8;
-    uint64_t y = con->row * 8;
-    fill_rect(con->fb, x, y, 8, 8, con->bg_color);
-    draw_glyph8(con->fb, x, y, font[(unsigned char)c], con->fg_color);
+    uint64_t x = con->col * FONT_WIDTH;
+    uint64_t y = con->row * FONT_HEIGHT;
+    fill_rect(con->fb, x, y, FONT_WIDTH, FONT_HEIGHT, con->bg_color);
+    draw_glyph(con->fb, x, y, font[(unsigned char)c], con->fg_color);
     ++con->col;
 }
 

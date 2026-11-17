@@ -32,7 +32,7 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/page_alloc.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/page_alloc.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -40,7 +40,7 @@ build/console.o: kernel/console.c kernel/console.h kernel/graphics.h kernel/font
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/limine.h Makefile
+build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/font.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
