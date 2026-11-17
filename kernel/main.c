@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "console.h"
 #include "graphics.h"
 
@@ -13,6 +15,12 @@ static volatile uint64_t base_revision[] = LIMINE_BASE_REVISION(6);
 __attribute__((used, section(".limine_requests"), aligned(8)))
 static volatile struct limine_framebuffer_request framebuffer_request = {
     .id = LIMINE_FRAMEBUFFER_REQUEST_ID,
+    .revision = 0,
+};
+
+__attribute__((used, section(".limine_requests"), aligned(8)))
+static volatile struct limine_memmap_request memmap_request = {
+    .id = LIMINE_MEMMAP_REQUEST_ID,
     .revision = 0,
 };
 
@@ -37,15 +45,13 @@ static void loop(void) {
 
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
-        debug_write("!\n");
+        debug_write("fatal: base revision not supported by bootloader\n");
         loop();
     }
 
-    debug_write("K\n");
-
-    if (framebuffer_request.response == 0 ||
+    if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {
-        debug_write("F\n");
+        debug_write("fatal: framebuffer request failed\n");
         loop();
     }
 
@@ -56,20 +62,44 @@ void kernel_main(void) {
           fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
           fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
           fb->pitch % sizeof(uint32_t) == 0)) {
-        debug_write("P\n");
+        debug_write("fatal: framebuffer is not valid\n");
         loop();
     }
+
+    debug_write("framebuffer initialized; switching to console output\n");
 
     struct console con = {
         .fb = fb,
         .fg_color = make_color(fb, 255, 255, 255),
         .bg_color = make_color(fb, 0, 0, 255),
     };
-    console_clear(&con);
-    for (uint64_t i = 0; i < fb->height / 8; ++i) {
-        console_write(&con, "Line\n");
+
+    if (memmap_request.response == NULL ||
+        memmap_request.response->entry_count == 0) {
+        console_write(&con, "fatal: memmap request failed\n");
+        loop();
     }
-    console_write(&con, "After scroll");
+
+    uint64_t usable_bytes = 0;
+    for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
+        struct limine_memmap_entry *entry = memmap_request.response->entries[i];
+        if (entry->type == LIMINE_MEMMAP_USABLE) {
+            usable_bytes += entry->length;
+        }
+    }
+
+    console_write(&con, "Framebuffer: ");
+    console_write_u64(&con, fb->width);
+    console_putc(&con, 'x');
+    console_write_u64(&con, fb->height);
+    console_putc(&con, '\n');
+
+    console_write(&con, "Memory map entries: ");
+    console_write_u64(&con, memmap_request.response->entry_count);
+    console_putc(&con, '\n');
+    console_write(&con, "Usable RAM (bytes): ");
+    console_write_u64(&con, usable_bytes);
+    console_putc(&con, '\n');
 
     debug_write("V\n");
 
