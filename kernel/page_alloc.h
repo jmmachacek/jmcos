@@ -4,9 +4,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "limine.h"
+
 #define PAGE_SIZE 4096u
 
 struct page_allocator {
+    const struct limine_memmap_response *memmap;
+    uint64_t next_entry;
     uint64_t next;
     uint64_t remaining_pages;
 };

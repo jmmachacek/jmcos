@@ -48,7 +48,7 @@ build/font.o: kernel/font.c kernel/font.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/page_alloc.o: kernel/page_alloc.c kernel/page_alloc.h Makefile
+build/page_alloc.o: kernel/page_alloc.c kernel/page_alloc.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 

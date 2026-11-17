@@ -147,10 +147,7 @@ void kernel_main(void) {
     console_putc(&con, '\n');
     console_putc(&con, '\n');
 
-    struct page_allocator allocator = {
-        .next = usable_entry->base,
-        .remaining_pages = usable_entry->length / PAGE_SIZE,
-    };
+    struct page_allocator allocator = {.memmap = memmap_request.response};
 
     uint64_t frame1;
     if (!page_alloc(&allocator, &frame1)) {
