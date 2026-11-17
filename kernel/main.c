@@ -24,6 +24,12 @@ static volatile struct limine_memmap_request memmap_request = {
     .revision = 0,
 };
 
+__attribute__((used, section(".limine_requests"), aligned(8)))
+static volatile struct limine_hhdm_request hhdm_request = {
+    .id = LIMINE_HHDM_REQUEST_ID,
+    .revision = 0,
+};
+
 __attribute__((used, section(".limine_requests_end"), aligned(8)))
 static volatile uint64_t end_marker[] = LIMINE_REQUESTS_END_MARKER;
 // clang-format on
@@ -82,12 +88,25 @@ void kernel_main(void) {
         loop();
     }
 
+    if (hhdm_request.response == NULL) {
+        console_write(&con, "fatal: hhdm request failed\n");
+        loop();
+    }
+
     uint64_t usable_bytes = 0;
+    struct limine_memmap_entry *usable_entry = NULL;
     for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
         struct limine_memmap_entry *entry = memmap_request.response->entries[i];
         if (entry->type == LIMINE_MEMMAP_USABLE) {
             usable_bytes += entry->length;
+            if (usable_entry == NULL && entry->length > 0) {
+                usable_entry = entry;
+            }
         }
+    }
+    if (usable_entry == NULL) {
+        console_write(&con, "fatal: no usable memory found\n");
+        loop();
     }
 
     console_write(&con, "Framebuffer: ");
@@ -115,7 +134,18 @@ void kernel_main(void) {
     console_write_u64(&con, usable_bytes);
     console_putc(&con, '\n');
 
-    debug_write("V\n");
+    uint64_t hhdm_offset = hhdm_request.response->offset;
+    console_write(&con, "HHDM offset: ");
+    console_write_hex64(&con, hhdm_offset);
+    console_putc(&con, '\n');
+    console_write(&con, "Usable physical: ");
+    console_write_hex64(&con, usable_entry->base);
+    console_putc(&con, '\n');
+    console_write(&con, "Usable virtual: ");
+    console_write_hex64(&con, usable_entry->base + hhdm_offset);
+    console_putc(&con, '\n');
+
+    debug_write("success: initialization complete\n");
 
     loop();
 }
