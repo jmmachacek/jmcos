@@ -38,6 +38,25 @@ void console_write(struct console *con, const char *text) {
     }
 }
 
+void console_write_u64(struct console *con, uint64_t value) {
+    if (value == 0) {
+        console_putc(con, '0');
+        return;
+    }
+
+    char buf[20];
+    uint64_t i = 0;
+
+    while (value > 0) {
+        buf[i++] = '0' + (value % 10);
+        value /= 10;
+    }
+
+    while (i > 0) {
+        console_putc(con, buf[--i]);
+    }
+}
+
 void console_clear(struct console *con) {
     fill_rect(con->fb, 0, 0, con->fb->width, con->fb->height, con->bg_color);
     con->col = 0;
