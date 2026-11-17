@@ -13,4 +13,6 @@ struct page_allocator {
 
 bool page_alloc(struct page_allocator *allocator, uint64_t *physical_out);
 
+void page_zero(void *page);
+
 #endif

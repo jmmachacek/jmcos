@@ -156,8 +156,20 @@ void kernel_main(void) {
     if (!page_alloc(&allocator, &frame1)) {
         console_write(&con, "error: failed to allocate frame1\n");
     } else {
+        page_zero((void *)(frame1 + hhdm_offset));
         console_write(&con, "Allocated frame 1: ");
         console_write_hex64(&con, frame1);
+        console_putc(&con, '\n');
+
+        volatile uint64_t *words = (volatile uint64_t *)(frame1 + hhdm_offset);
+        words[0] = 0x1122334455667788ULL;
+        words[PAGE_SIZE / sizeof(*words) - 1] = 0x8877665544332211ULL;
+
+        console_write(&con, "Frame 1 first: ");
+        console_write_hex64(&con, words[0]);
+        console_putc(&con, '\n');
+        console_write(&con, "Frame 1 last: ");
+        console_write_hex64(&con, words[PAGE_SIZE / sizeof(*words) - 1]);
         console_putc(&con, '\n');
     }
 
@@ -165,6 +177,7 @@ void kernel_main(void) {
     if (!page_alloc(&allocator, &frame2)) {
         console_write(&con, "error: failed to allocate frame2\n");
     } else {
+        page_zero((void *)(frame2 + hhdm_offset));
         console_write(&con, "Allocated frame 2: ");
         console_write_hex64(&con, frame2);
         console_putc(&con, '\n');

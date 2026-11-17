@@ -12,3 +12,10 @@ bool page_alloc(struct page_allocator *allocator, uint64_t *physical_out) {
 
     return true;
 }
+
+void page_zero(void *page) {
+    unsigned char *bytes = page;
+    for (uint64_t i = 0; i < PAGE_SIZE; ++i) {
+        bytes[i] = 0;
+    }
+}
