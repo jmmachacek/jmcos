@@ -1,5 +1,5 @@
-#ifndef JMCOS_PAGE_ALLOC_H
-#define JMCOS_PAGE_ALLOC_H
+#ifndef JMCOS_PAGING_H
+#define JMCOS_PAGING_H
 
 #include <stdbool.h>
 #include <stdint.h>

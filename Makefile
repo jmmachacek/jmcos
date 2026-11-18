@@ -32,7 +32,7 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/page_alloc.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/paging.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -48,12 +48,12 @@ build/font.o: kernel/font.c kernel/font.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/page_alloc.o: kernel/page_alloc.c kernel/page_alloc.h kernel/limine.h Makefile
+build/paging.o: kernel/paging.c kernel/paging.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/page_alloc.o kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/page_alloc.o
+build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o
 
 $(LIMINE_ARCHIVE):
 	mkdir -p build

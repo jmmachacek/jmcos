@@ -2,7 +2,7 @@
 
 #include "console.h"
 #include "graphics.h"
-#include "page_alloc.h"
+#include "paging.h"
 
 #include "limine.h"
 
@@ -71,7 +71,7 @@ void kernel_main(void) {
         loop();
     }
 
-    debug_write("framebuffer initialized; switching to console output\n");
+    debug_write("success: framebuffer initialized; switching to console output\n");
 
     struct console con = {
         .fb = fb,
@@ -98,27 +98,6 @@ void kernel_main(void) {
             usable_bytes += entry->length;
         }
     }
-
-    console_write(&con, "Framebuffer: ");
-    console_write_u64(&con, fb->width);
-    console_putc(&con, 'x');
-    console_write_u64(&con, fb->height);
-    console_putc(&con, '\n');
-    console_putc(&con, '\n');
-
-    console_write(&con, "Memory map entries (");
-    console_write_u64(&con, memmap_request.response->entry_count);
-    console_write(&con, "):\n");
-    for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
-        console_write(&con, "  base=");
-        console_write_hex64(&con, memmap_request.response->entries[i]->base);
-        console_write(&con, " length=");
-        console_write_hex64(&con, memmap_request.response->entries[i]->length);
-        console_write(&con, " type=");
-        console_write_hex64(&con, memmap_request.response->entries[i]->type);
-        console_putc(&con, '\n');
-    }
-    console_putc(&con, '\n');
 
     console_write(&con, "Usable RAM (bytes): ");
     console_write_u64(&con, usable_bytes);
@@ -162,8 +141,6 @@ void kernel_main(void) {
         console_putc(&con, '\n');
         page_free(&allocator, frame2);
     }
-
-    debug_write("success: initialization complete\n");
 
     loop();
 }

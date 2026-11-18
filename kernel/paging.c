@@ -1,6 +1,6 @@
 #include <stddef.h>
 
-#include "page_alloc.h"
+#include "paging.h"
 
 struct free_page {
     struct free_page *next;

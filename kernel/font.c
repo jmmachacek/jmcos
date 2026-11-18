@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-// Printable ASCII (0x20-0x7e): 8x12 glyphs, one byte per row, bit 7 at the left edge.
+// Printable ASCII (0x20-0x7e): one byte per row, bit 7 at the left edge.
 // Space, control characters, and DEL have blank glyphs.
 const uint8_t font[128][FONT_HEIGHT] = {
     [' '] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
