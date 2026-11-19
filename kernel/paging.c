@@ -52,3 +52,42 @@ void page_free(struct page_allocator *allocator, uint64_t physical) {
     node->next = allocator->free_head;
     allocator->free_head = node;
 }
+
+bool map_page(struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
+              uint64_t frame_physical) {
+    uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
+    uint64_t physical = pml4_physical;
+
+    for (uint64_t s = 39ULL; s >= 21ULL; s -= 9ULL) {
+        uint64_t index = (virtual_address >> s) & 0x1ffULL;
+        uint64_t entry = table[index];
+
+        // entry is not present -> allocate new page
+        if (!(entry & 1ULL)) {
+            uint64_t child_physical;
+            if (!page_alloc(allocator, &child_physical)) {
+                return false;
+            }
+
+            page_zero((void *)(child_physical + allocator->hhdm_offset));
+            entry = child_physical | 3ULL;
+            table[index] = entry;
+        }
+
+        // entry is not a huge page and is writable
+        if ((entry & 0x80ULL) || !(entry & 2ULL)) {
+            return false;
+        }
+
+        physical = entry & 0x000ffffffffff000ULL;
+        table = (uint64_t *)(physical + allocator->hhdm_offset);
+    }
+
+    uint64_t index = (virtual_address >> 12) & 0x1ffULL;
+    if (table[index] & 1ULL) {
+        return false;
+    }
+
+    table[index] = frame_physical | 3ULL;
+    return true;
+}
