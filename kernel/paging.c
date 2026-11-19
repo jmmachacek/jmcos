@@ -58,6 +58,7 @@ bool map_page(struct page_allocator *allocator, uint64_t pml4_physical, uint64_t
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
     uint64_t physical = pml4_physical;
 
+    // walk PML4 -> PDPT -> PD -> PT
     for (uint64_t s = 39ULL; s >= 21ULL; s -= 9ULL) {
         uint64_t index = (virtual_address >> s) & 0x1ffULL;
         uint64_t entry = table[index];
@@ -84,10 +85,12 @@ bool map_page(struct page_allocator *allocator, uint64_t pml4_physical, uint64_t
     }
 
     uint64_t index = (virtual_address >> 12) & 0x1ffULL;
+    // page is already mapped
     if (table[index] & 1ULL) {
         return false;
     }
 
+    // set present and writable flags
     table[index] = frame_physical | 3ULL;
     return true;
 }

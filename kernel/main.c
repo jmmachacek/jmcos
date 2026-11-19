@@ -2,7 +2,7 @@
 
 #include "console.h"
 #include "graphics.h"
-#include "paging.h"
+#include "heap.h"
 
 #include "limine.h"
 
@@ -43,6 +43,12 @@ static void debug_write(const char *str) {
     while (*str != '\0') {
         debug_putc(*str++);
     }
+}
+
+static uint64_t read_cr3(void) {
+    uint64_t cr3;
+    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
+    return cr3;
 }
 
 static void loop(void) {
@@ -91,55 +97,31 @@ void kernel_main(void) {
         loop();
     }
 
-    uint64_t usable_bytes = 0;
-    for (uint64_t i = 0; i < memmap_request.response->entry_count; ++i) {
-        struct limine_memmap_entry *entry = memmap_request.response->entries[i];
-        if (entry->type == LIMINE_MEMMAP_USABLE) {
-            usable_bytes += entry->length;
-        }
-    }
-
-    console_write(&con, "Usable RAM (bytes): ");
-    console_write_u64(&con, usable_bytes);
-    console_putc(&con, '\n');
-    console_putc(&con, '\n');
-
     struct page_allocator allocator = {
         .memmap = memmap_request.response,
         .hhdm_offset = hhdm_request.response->offset,
     };
 
-    uint64_t frame1;
-    if (!page_alloc(&allocator, &frame1)) {
-        console_write(&con, "error: failed to allocate frame1\n");
-    } else {
-        page_zero((void *)(frame1 + allocator.hhdm_offset));
-        console_write(&con, "Allocated frame 1: ");
-        console_write_hex64(&con, frame1);
-        console_putc(&con, '\n');
-
-        volatile uint64_t *words = (volatile uint64_t *)(frame1 + allocator.hhdm_offset);
-        words[0] = 0x1122334455667788ULL;
-        words[PAGE_SIZE / sizeof(*words) - 1] = 0x8877665544332211ULL;
-
-        console_write(&con, "Frame 1 first: ");
-        console_write_hex64(&con, words[0]);
-        console_putc(&con, '\n');
-        console_write(&con, "Frame 1 last: ");
-        console_write_hex64(&con, words[PAGE_SIZE / sizeof(*words) - 1]);
-        console_putc(&con, '\n');
-        page_free(&allocator, frame1);
+    struct kernel_heap heap;
+    uint64_t pml4_physical = read_cr3() & 0x000ffffffffff000ULL;
+    if (!heap_init(&heap, &allocator, pml4_physical)) {
+        console_write(&con, "fatal: failed to initialize kernel heap\n");
+        loop();
     }
 
-    uint64_t frame2;
-    if (!page_alloc(&allocator, &frame2)) {
-        console_write(&con, "error: failed to allocate frame2\n");
-    } else {
-        page_zero((void *)(frame2 + allocator.hhdm_offset));
-        console_write(&con, "Allocated frame 2: ");
-        console_write_hex64(&con, frame2);
+    int *arr = kmalloc(&heap, sizeof(int) * 10);
+    if (arr == NULL) {
+        console_write(&con, "fatal: failed to allocate array\n");
+        loop();
+    }
+
+    for (int i = 0; i < 10; ++i) {
+        arr[i] = i + 1;
+    }
+
+    for (int i = 0; i < 10; ++i) {
+        console_write_u64(&con, arr[i]);
         console_putc(&con, '\n');
-        page_free(&allocator, frame2);
     }
 
     loop();

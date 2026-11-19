@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-# Compile for the PC we will emulate, rather than for the Mac running make.
+# compile for the PC we will emulate, not for the Mac running make
 KERNEL_CC := x86_64-elf-gcc
 KERNEL_LD := x86_64-elf-ld
 KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone -fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
@@ -32,7 +32,7 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/paging.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/paging.h kernel/heap.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -52,8 +52,12 @@ build/paging.o: kernel/paging.c kernel/paging.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o
+build/heap.o: kernel/heap.c kernel/heap.h kernel/paging.h Makefile
+	mkdir -p build
+	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o
 
 $(LIMINE_ARCHIVE):
 	mkdir -p build
@@ -89,7 +93,7 @@ build/jmcos.iso: build/kernel.elf limine.conf build/limine/.prepared Makefile
 
 iso: build/jmcos.iso
 
-# Allow Cocoa two seconds to cache the corner preference, then unset it globally.
+# allow Cocoa 2 seconds to cache the corner preference, then unset it globally
 run: build/jmcos.iso
 	@set -e; \
 	    corner_reset_pid=; \
