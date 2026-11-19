@@ -14,6 +14,14 @@ SECTIONS {
         KEEP(*(.limine_requests_end))
     } :requests
 
+    .data : {
+        *(.data .data.*)
+    } :requests
+
+    .bss : {
+        *(.bss .bss.*)
+    } :requests
+
     . = ALIGN(0x1000);
 
     .text : {

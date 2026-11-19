@@ -32,7 +32,7 @@ check-tools:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/paging.h kernel/heap.h Makefile
+build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h kernel/paging.h kernel/heap.h kernel/idt.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -56,8 +56,12 @@ build/heap.o: kernel/heap.c kernel/heap.h kernel/paging.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o
+build/idt.o: kernel/idt.c kernel/idt.h Makefile
+	mkdir -p build
+	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o build/idt.o kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o build/heap.o build/idt.o
 
 $(LIMINE_ARCHIVE):
 	mkdir -p build
