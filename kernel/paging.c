@@ -53,8 +53,10 @@ void page_free(struct page_allocator *allocator, uint64_t physical) {
     allocator->free_head = node;
 }
 
-bool map_page(struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
-              uint64_t frame_physical) {
+bool map_page(
+    struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
+    uint64_t frame_physical
+) {
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
     uint64_t physical = pml4_physical;
 

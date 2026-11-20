@@ -77,8 +77,9 @@ static __attribute__((interrupt)) void invalid_opcode_handler(struct interrupt_f
     loop();
 }
 
-static __attribute__((interrupt)) void general_protection_handler(struct interrupt_frame *frame,
-                                                                  uint64_t error_code) {
+static __attribute__((interrupt)) void general_protection_handler(
+    struct interrupt_frame *frame, uint64_t error_code
+) {
     debug_write("general protection fault:\n  error code: ");
     debug_write_hex64(error_code);
     debug_write("\n  rip: ");
@@ -88,8 +89,9 @@ static __attribute__((interrupt)) void general_protection_handler(struct interru
     loop();
 }
 
-static __attribute__((interrupt)) void page_fault_handler(struct interrupt_frame *frame,
-                                                          uint64_t error_code) {
+static __attribute__((interrupt)) void page_fault_handler(
+    struct interrupt_frame *frame, uint64_t error_code
+) {
     uint64_t cr2;
     __asm__ volatile("mov %%cr2, %0" : "=r"(cr2));
 
@@ -125,9 +127,9 @@ void kernel_main(void) {
 
     struct limine_framebuffer *fb = framebuffer_request.response->framebuffers[0];
     if (!(fb->memory_model == LIMINE_FRAMEBUFFER_RGB && fb->bpp == 32 && fb->red_mask_size == 8 &&
-          fb->green_mask_size == 8 && fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
-          fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
-          fb->pitch % sizeof(uint32_t) == 0)) {
+            fb->green_mask_size == 8 && fb->blue_mask_size == 8 && fb->red_mask_shift <= 24 &&
+            fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
+            fb->pitch % sizeof(uint32_t) == 0)) {
         debug_write("fatal: framebuffer is not valid\n");
         loop();
     }
