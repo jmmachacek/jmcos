@@ -23,3 +23,18 @@ void idt_set_interrupt_gate(uint8_t vector, uintptr_t handler_address, uint16_t 
     idt[vector].offset_high = (uint32_t)(handler_address >> 32);
     idt[vector].reserved = 0;
 }
+
+struct __attribute__((packed)) idtr {
+    uint16_t limit;
+    uint64_t base;
+};
+
+_Static_assert(sizeof(struct idtr) == 10, "idtr must be 10 bytes");
+
+void idt_load(void) {
+    const struct idtr descriptor = {
+        .limit = sizeof(idt) - 1,
+        .base = (uintptr_t)idt,
+    };
+    __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
+}

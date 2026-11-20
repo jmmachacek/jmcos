@@ -63,7 +63,7 @@ void console_write_hex64(struct console *con, uint64_t value) {
 
     static const char digits[20] = "0123456789abcdef";
     for (uint64_t shift = 64; shift > 0; shift -= 4) {
-        console_putc(con, digits[(value >> (shift - 4)) & 0xFu]);
+        console_putc(con, digits[(value >> (shift - 4)) & 0xfULL]);
     }
 }
 

@@ -3,6 +3,7 @@
 #include "console.h"
 #include "graphics.h"
 #include "heap.h"
+#include "idt.h"
 
 #include "limine.h"
 
@@ -45,10 +46,14 @@ static void debug_write(const char *str) {
     }
 }
 
-static uint64_t read_cr3(void) {
-    uint64_t cr3;
-    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
-    return cr3;
+void debug_write_hex64(uint64_t value) {
+    debug_putc('0');
+    debug_putc('x');
+
+    static const char digits[20] = "0123456789abcdef";
+    for (uint64_t shift = 64; shift > 0; shift -= 4) {
+        debug_putc(digits[(value >> (shift - 4)) & 0xfULL]);
+    }
 }
 
 static void loop(void) {
@@ -56,11 +61,40 @@ static void loop(void) {
     }
 }
 
+struct interrupt_frame {
+    uint64_t rip;
+    uint64_t cs;
+    uint64_t rflags;
+    uint64_t rsp;
+    uint64_t ss;
+};
+
+static __attribute__((interrupt)) void page_fault_handler(struct interrupt_frame *frame,
+                                                          uint64_t error_code) {
+    uint64_t cr2;
+    __asm__ volatile("mov %%cr2, %0" : "=r"(cr2));
+
+    debug_write("page fault:\n  cr2: ");
+    debug_write_hex64(cr2);
+    debug_write("\n  error code: ");
+    debug_write_hex64(error_code);
+    debug_write("\n  rip: ");
+    debug_write_hex64(frame->rip);
+    debug_putc('\n');
+
+    loop();
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_write("fatal: base revision not supported by bootloader\n");
         loop();
     }
+
+    uint64_t code_selector;
+    __asm__ volatile("mov %%cs, %0" : "=r"(code_selector));
+    idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
+    idt_load();
 
     if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {
@@ -103,7 +137,9 @@ void kernel_main(void) {
     };
 
     struct kernel_heap heap;
-    uint64_t pml4_physical = read_cr3() & 0x000ffffffffff000ULL;
+    uint64_t pml4_physical;
+    __asm__ volatile("mov %%cr3, %0" : "=r"(pml4_physical));
+    pml4_physical &= 0x000ffffffffff000ULL;
     if (!heap_init(&heap, &allocator, pml4_physical)) {
         console_write(&con, "fatal: failed to initialize kernel heap\n");
         loop();
