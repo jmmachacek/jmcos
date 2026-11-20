@@ -69,6 +69,25 @@ struct interrupt_frame {
     uint64_t ss;
 };
 
+static __attribute__((interrupt)) void invalid_opcode_handler(struct interrupt_frame *frame) {
+    debug_write("invalid opcode:\n  rip: ");
+    debug_write_hex64(frame->rip);
+    debug_putc('\n');
+
+    loop();
+}
+
+static __attribute__((interrupt)) void general_protection_handler(struct interrupt_frame *frame,
+                                                                  uint64_t error_code) {
+    debug_write("general protection fault:\n  error code: ");
+    debug_write_hex64(error_code);
+    debug_write("\n  rip: ");
+    debug_write_hex64(frame->rip);
+    debug_putc('\n');
+
+    loop();
+}
+
 static __attribute__((interrupt)) void page_fault_handler(struct interrupt_frame *frame,
                                                           uint64_t error_code) {
     uint64_t cr2;
@@ -93,6 +112,8 @@ void kernel_main(void) {
 
     uint64_t code_selector;
     __asm__ volatile("mov %%cs, %0" : "=r"(code_selector));
+    idt_set_interrupt_gate(6, (uintptr_t)invalid_opcode_handler, code_selector);
+    idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector);
     idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
     idt_load();
 
