@@ -4,6 +4,7 @@
 #include "graphics.h"
 #include "heap.h"
 #include "idt.h"
+#include "pic.h"
 
 #include "limine.h"
 
@@ -118,6 +119,8 @@ void kernel_main(void) {
     idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector);
     idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
     idt_load();
+
+    pic_init();
 
     if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {
