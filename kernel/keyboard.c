@@ -5,7 +5,7 @@ static volatile uint8_t queue[64];
 static volatile uint8_t head = 0;
 static volatile uint8_t tail = 0;
 
-// Unshifted US layout for scan code set 1.
+// unshifted US layout for scan code set 1
 static const char unshifted[128] = {
     [0x02] = '1',
     [0x03] = '2',
