@@ -123,6 +123,14 @@ static __attribute__((interrupt)) void keyboard_handler(struct interrupt_frame *
     pic_eoi_master();
 }
 
+static bool string_equal(const char *a, const char *b) {
+    while (*a != '\0' && *b != '\0' && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_write("fatal: base revision not supported by bootloader\n");
@@ -193,25 +201,39 @@ void kernel_main(void) {
         loop();
     }
 
-    int *arr = kmalloc(&heap, sizeof(int) * 10);
-    if (arr == NULL) {
-        console_write(&con, "fatal: failed to allocate array\n");
-        loop();
-    }
-
-    for (int i = 0; i < 10; ++i) {
-        arr[i] = i + 1;
-    }
-
-    for (int i = 0; i < 10; ++i) {
-        console_write_u64(&con, arr[i]);
-        console_putc(&con, '\n');
-    }
+    char line[64];
+    size_t len = 0;
+    console_write(&con, "jmcos> ");
 
     for (;;) {
         char c;
         if (keyboard_read_char(&c)) {
-            console_putc(&con, c);
+            if (c != '\n' && len < sizeof(line) - 1) {
+                line[len++] = c;
+                console_putc(&con, c);
+            } else if (c == '\n') {
+                console_putc(&con, '\n');
+                line[len] = '\0';
+
+                if (string_equal(line, "help")) {
+                    console_write(
+                        &con,
+                        "help     print this help message\n"
+                        "clear    clear the console\n"
+                    );
+                } else if (string_equal(line, "clear")) {
+                    console_clear(&con);
+                } else if (len > 0) {
+                    console_write(
+                        &con,
+                        "unknown command. "
+                        "type 'help' for available commands\n"
+                    );
+                }
+
+                len = 0;
+                console_write(&con, "jmcos> ");
+            }
         }
     }
 }
