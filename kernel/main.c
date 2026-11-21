@@ -132,6 +132,9 @@ void kernel_main(void) {
 
     pic_init();
     pit_init();
+    pic_use_legacy_routing();
+    pic_set_master_mask(0xFE); // allow IRQ0 through the PIC
+    __asm__ volatile("sti" : : : "memory");
 
     if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {
