@@ -202,7 +202,13 @@ void kernel_main(void) {
         loop();
     }
 
-    char line[64];
+    size_t capacity = 64;
+    char *line = kmalloc(&heap, capacity);
+    if (line == NULL) {
+        console_write(&con, "fatal: failed to allocate memory for shell input buffer\n");
+        loop();
+    }
+
     size_t len = 0;
     console_write(&con, "jmcos> ");
 
@@ -240,7 +246,21 @@ void kernel_main(void) {
 
                 len = 0;
                 console_write(&con, "jmcos> ");
-            } else if (len < sizeof(line) - 1) {
+            } else {
+                if (len == capacity - 1) {
+                    if (capacity >= 512) {
+                        continue;
+                    }
+                    char *new_line = kmalloc(&heap, capacity * 2);
+                    if (new_line == NULL) {
+                        continue;
+                    }
+                    for (size_t i = 0; i < len; ++i) {
+                        new_line[i] = line[i];
+                    }
+                    line = new_line;
+                    capacity *= 2;
+                }
                 line[len++] = c;
                 console_putc(&con, c);
             }
