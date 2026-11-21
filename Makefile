@@ -8,13 +8,14 @@ LIMINE_VERSION := 12.9.6
 LIMINE_ARCHIVE := build/limine-$(LIMINE_VERSION).tar.gz
 HOST_CC := cc
 
-.PHONY: help check-tools kernel iso run clean
+.PHONY: help check-tools format kernel iso run clean
 
 .DELETE_ON_ERROR:
 
 help:
 	@printf '%s\n' \
 	    'make check-tools    Check required build tools and emulator' \
+	    'make format         Format kernel C sources and headers' \
 	    'make kernel         Compile and link the kernel' \
 	    'make iso            Create a bootable ISO image' \
 	    'make run            Build the ISO and launch QEMU' \
@@ -29,6 +30,10 @@ check-tools:
 	@command -v tar
 	@command -v xorriso
 	@command -v qemu-system-x86_64
+
+format:
+	find kernel -type f \( -name '*.c' -o -name '*.h' \) ! -path 'kernel/limine.h' \
+	    -exec clang-format -i {} +
 
 kernel: build/kernel.elf
 
