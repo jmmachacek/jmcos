@@ -38,25 +38,25 @@ void fill_rect(
 
 void draw_glyph(
     const struct limine_framebuffer *fb, uint64_t x, uint64_t y, const uint8_t glyph[FONT_HEIGHT],
-    uint32_t color
+    uint32_t color, uint16_t scale
 ) {
+    uint64_t cell_width = FONT_WIDTH * scale;
     uint64_t width = fb->width - x;
-    if (width > FONT_WIDTH) {
-        width = FONT_WIDTH;
+    if (width > cell_width) {
+        width = cell_width;
     }
+    uint64_t cell_height = FONT_HEIGHT * scale;
     uint64_t height = fb->height - y;
-    if (height > FONT_HEIGHT) {
-        height = FONT_HEIGHT;
+    if (height > cell_height) {
+        height = cell_height;
     }
 
     for (uint64_t dy = 0; dy < height; ++dy) {
-        uint8_t row = glyph[dy];
-        uint8_t mask = 0x80;
+        uint8_t row = glyph[dy / scale];
         for (uint64_t dx = 0; dx < width; ++dx) {
-            if (row & mask) {
+            if (row & (0x80 >> (dx / scale))) {
                 put_pixel(fb, x + dx, y + dy, color);
             }
-            mask >>= 1;
         }
     }
 }

@@ -3,8 +3,10 @@
 #include "graphics.h"
 
 void console_putc(struct console *con, char c) {
-    uint64_t total_cols = con->fb->width / FONT_WIDTH;
-    uint64_t total_rows = con->fb->height / FONT_HEIGHT;
+    uint64_t cell_width = FONT_WIDTH * con->scale;
+    uint64_t cell_height = FONT_HEIGHT * con->scale;
+    uint64_t total_cols = con->fb->width / cell_width;
+    uint64_t total_rows = con->fb->height / cell_height;
     if (total_cols == 0 || total_rows == 0) {
         return;
     }
@@ -20,7 +22,7 @@ void console_putc(struct console *con, char c) {
 
         --con->col;
         fill_rect(
-            con->fb, con->col * FONT_WIDTH, con->row * FONT_HEIGHT, FONT_WIDTH, FONT_HEIGHT,
+            con->fb, con->col * cell_width, con->row * cell_height, cell_width, cell_height,
             con->bg_color
         );
         return;
@@ -31,11 +33,11 @@ void console_putc(struct console *con, char c) {
         ++con->row;
 
         if (con->row == total_rows) {
-            scroll_up(con->fb, FONT_HEIGHT, con->bg_color);
+            scroll_up(con->fb, cell_height, con->bg_color);
             con->row = total_rows - 1;
             fill_rect(
-                con->fb, 0, con->row * FONT_HEIGHT, con->fb->width,
-                con->fb->height - con->row * FONT_HEIGHT, con->bg_color
+                con->fb, 0, con->row * cell_height, con->fb->width,
+                con->fb->height - con->row * cell_height, con->bg_color
             );
         }
 
@@ -44,10 +46,10 @@ void console_putc(struct console *con, char c) {
         }
     }
 
-    uint64_t x = con->col * FONT_WIDTH;
-    uint64_t y = con->row * FONT_HEIGHT;
-    fill_rect(con->fb, x, y, FONT_WIDTH, FONT_HEIGHT, con->bg_color);
-    draw_glyph(con->fb, x, y, font[(unsigned char)c], con->fg_color);
+    uint64_t x = con->col * cell_width;
+    uint64_t y = con->row * cell_height;
+    fill_rect(con->fb, x, y, cell_width, cell_height, con->bg_color);
+    draw_glyph(con->fb, x, y, font[(unsigned char)c], con->fg_color, con->scale);
     ++con->col;
 }
 

@@ -9,6 +9,7 @@ struct console {
     uint64_t row;
     uint32_t fg_color;
     uint32_t bg_color;
+    uint16_t scale;
 };
 
 void console_putc(struct console *con, char c);

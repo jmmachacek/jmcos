@@ -171,8 +171,9 @@ void kernel_main(void) {
 
     struct console con = {
         .fb = fb,
-        .fg_color = make_color(fb, 255, 255, 255),
-        .bg_color = make_color(fb, 0, 0, 255),
+        .fg_color = make_color(fb, 230, 237, 243),
+        .bg_color = make_color(fb, 20, 24, 32),
+        .scale = 2,
     };
 
     console_clear(&con);
