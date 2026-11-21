@@ -8,6 +8,7 @@
 struct kernel_heap {
     struct page_allocator *allocator;
     uint64_t pml4_physical;
+    uint64_t base;
     uint64_t next;
     uint64_t mapped_end;
     uint64_t limit;

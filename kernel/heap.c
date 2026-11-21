@@ -11,10 +11,10 @@ bool heap_init(struct kernel_heap *heap, struct page_allocator *allocator, uint6
     heap->pml4_physical = pml4_physical;
 
     // 16 MiB heap at 0xffffff0000000000
-    uint64_t base = 0xffffff0000000000ULL;
-    heap->next = base;
-    heap->mapped_end = base;
-    heap->limit = base + (1 << 24);
+    heap->base = 0xffffff0000000000ULL;
+    heap->next = heap->base;
+    heap->mapped_end = heap->base;
+    heap->limit = heap->base + (1 << 24);
 
     return true;
 }

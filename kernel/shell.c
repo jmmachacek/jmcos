@@ -1,26 +1,34 @@
 #include "shell.h"
+#include "console.h"
 #include "keyboard.h"
 #include "pit.h"
+
+struct shell_context {
+    struct console *con;
+    const struct kernel_heap *heap;
+};
 
 struct shell_command {
     const char *name;
     const char *description;
-    void (*run)(struct console *con, const char *args);
+    void (*run)(struct shell_context *ctx, const char *args);
 };
 
-void cmd_help(struct console *con, const char *args);
-void cmd_clear(struct console *con, const char *args);
-void cmd_echo(struct console *con, const char *args);
-void cmd_uptime(struct console *con, const char *args);
+static void cmd_help(struct shell_context *ctx, const char *args);
+static void cmd_clear(struct shell_context *ctx, const char *args);
+static void cmd_echo(struct shell_context *ctx, const char *args);
+static void cmd_uptime(struct shell_context *ctx, const char *args);
+static void cmd_mem(struct shell_context *ctx, const char *args);
 
 static const struct shell_command commands[] = {
     {"help", "print this help message", cmd_help},
     {"clear", "clear the console", cmd_clear},
     {"echo", "print the given arguments", cmd_echo},
     {"uptime", "show time since kernel startup", cmd_uptime},
+    {"mem", "show kernel heap usage", cmd_mem},
 };
 
-void cmd_help(struct console *con, const char *args) {
+static void cmd_help(struct shell_context *ctx, const char *args) {
     (void)args;
     size_t n_commands = sizeof(commands) / sizeof(commands[0]);
 
@@ -38,35 +46,46 @@ void cmd_help(struct console *con, const char *args) {
     for (size_t i = 0; i < n_commands; ++i) {
         size_t name_len = 0;
         while (commands[i].name[name_len] != '\0') {
-            console_putc(con, commands[i].name[name_len]);
+            console_putc(ctx->con, commands[i].name[name_len]);
             ++name_len;
         }
         while (name_len < max_name_len + 4) {
-            console_putc(con, ' ');
+            console_putc(ctx->con, ' ');
             ++name_len;
         }
 
-        console_write(con, commands[i].description);
-        console_putc(con, '\n');
+        console_write(ctx->con, commands[i].description);
+        console_putc(ctx->con, '\n');
     }
 }
 
-void cmd_clear(struct console *con, const char *args) {
+static void cmd_clear(struct shell_context *ctx, const char *args) {
     (void)args;
-    console_clear(con);
+    console_clear(ctx->con);
 }
 
-void cmd_echo(struct console *con, const char *args) {
+static void cmd_echo(struct shell_context *ctx, const char *args) {
     (void)args;
-    console_write(con, args);
-    console_putc(con, '\n');
+    console_write(ctx->con, args);
+    console_putc(ctx->con, '\n');
 }
 
-void cmd_uptime(struct console *con, const char *args) {
+static void cmd_uptime(struct shell_context *ctx, const char *args) {
     (void)args;
     uint64_t seconds = pit_get_ticks() / PIT_TICKS_PER_SECOND;
-    console_write_u64(con, seconds);
-    console_write(con, " s\n");
+    console_write_u64(ctx->con, seconds);
+    console_write(ctx->con, " s\n");
+}
+
+static void cmd_mem(struct shell_context *ctx, const char *args) {
+    (void)args;
+    console_write(ctx->con, "heap used      ");
+    console_write_u64(ctx->con, ctx->heap->next - ctx->heap->base);
+    console_write(ctx->con, "\nheap mapped    ");
+    console_write_u64(ctx->con, ctx->heap->mapped_end - ctx->heap->base);
+    console_write(ctx->con, "\nheap capacity  ");
+    console_write_u64(ctx->con, ctx->heap->limit - ctx->heap->base);
+    console_putc(ctx->con, '\n');
 }
 
 static bool string_equal(const char *a, const char *b) {
@@ -77,7 +96,7 @@ static bool string_equal(const char *a, const char *b) {
     return *a == *b;
 }
 
-static void shell_run_command(struct console *con, char *line) {
+static void shell_run_command(struct shell_context *ctx, char *line) {
     char *name = line;
     while (*name != '\0' && *name == ' ') {
         ++name;
@@ -98,12 +117,12 @@ static void shell_run_command(struct console *con, char *line) {
     size_t n_commands = sizeof(commands) / sizeof(commands[0]);
     for (size_t i = 0; i < n_commands; ++i) {
         if (string_equal(name, commands[i].name)) {
-            commands[i].run(con, args);
+            commands[i].run(ctx, args);
             return;
         }
     }
 
-    console_write(con, "unknown command. type 'help' for available commands\n");
+    console_write(ctx->con, "unknown command. type 'help' for available commands\n");
 }
 
 void shell_run(struct console *con, struct kernel_heap *heap) {
@@ -113,6 +132,10 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
         return;
     }
 
+    struct shell_context ctx = {
+        .con = con,
+        .heap = heap,
+    };
     size_t len = 0;
     console_write(con, "jmcos> ");
 
@@ -132,7 +155,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                 console_putc(con, '\n');
                 line[len] = '\0';
 
-                shell_run_command(con, line);
+                shell_run_command(&ctx, line);
 
                 len = 0;
                 console_write(con, "jmcos> ");
