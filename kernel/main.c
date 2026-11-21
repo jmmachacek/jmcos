@@ -206,8 +206,12 @@ void kernel_main(void) {
     console_write(&con, "jmcos> ");
 
     for (;;) {
+        __asm__ volatile("cli" : : : "memory");
+
         char c;
         if (keyboard_read_char(&c)) {
+            __asm__ volatile("sti" : : : "memory");
+
             if (c == '\b') {
                 if (len > 0) {
                     --len;
@@ -239,6 +243,8 @@ void kernel_main(void) {
                 line[len++] = c;
                 console_putc(&con, c);
             }
+        } else {
+            __asm__ volatile("sti\n\thlt" : : : "memory");
         }
     }
 }
