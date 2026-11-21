@@ -5,11 +5,19 @@ KERNEL_CC := x86_64-elf-gcc
 KERNEL_LD := x86_64-elf-ld
 KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone \
 	-fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
-LIMINE_VERSION := 12.9.6
-LIMINE_ARCHIVE := build/limine-$(LIMINE_VERSION).tar.gz
-HOST_CC := cc
+override KERNEL_CFLAGS += $(EXTRA_CFLAGS) -MMD -MP
+KERNEL_COMPILE := $(KERNEL_CC) $(KERNEL_CFLAGS)
+KERNEL_CONFIG := $(KERNEL_COMPILE) $(KERNEL_LD)
+KERNEL_OBJECTS := build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o \
+	build/heap.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o
+ISO := build/jmcos.iso
 
-.PHONY: help check-tools format kernel iso run clean
+shell_quote = '$(subst ','"'"',$(1))'
+config_changed = $(shell printf '%s\n' $(call shell_quote,$(1)) | cmp -s - $(2) || printf changed)
+
+include limine.mk
+
+.PHONY: help check-tools format kernel iso run clean FORCE
 
 .DELETE_ON_ERROR:
 
@@ -38,75 +46,24 @@ format:
 
 kernel: build/kernel.elf
 
-build/kernel.o: kernel/main.c kernel/limine.h kernel/console.h kernel/graphics.h kernel/font.h \
-		kernel/paging.h kernel/heap.h kernel/idt.h kernel/pic.h kernel/pit.h kernel/keyboard.h \
-		kernel/shell.h Makefile
+build/kernel.flags: | build
+	@printf '%s\n' $(call shell_quote,$(KERNEL_CONFIG)) > $@.tmp
+	@rm -f $(KERNEL_OBJECTS) build/kernel.elf $(ISO)
+	@mv $@.tmp $@
+
+build/kernel.o: kernel/main.c Makefile build/kernel.flags
+	$(KERNEL_COMPILE) -c $< -o $@
+
+build/%.o: kernel/%.c Makefile build/kernel.flags
+	$(KERNEL_COMPILE) -c $< -o $@
+
+build/kernel.elf: $(KERNEL_OBJECTS) kernel/linker.ld Makefile
+	$(KERNEL_LD) -T kernel/linker.ld -o $@ $(KERNEL_OBJECTS)
+
+build:
 	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/console.o: kernel/console.c kernel/console.h kernel/graphics.h kernel/font.h kernel/limine.h \
-		Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/graphics.o: kernel/graphics.c kernel/graphics.h kernel/font.h kernel/limine.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/font.o: kernel/font.c kernel/font.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/paging.o: kernel/paging.c kernel/paging.h kernel/limine.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/heap.o: kernel/heap.c kernel/heap.h kernel/paging.h kernel/limine.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/idt.o: kernel/idt.c kernel/idt.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/pic.o: kernel/pic.c kernel/pic.h kernel/io.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/pit.o: kernel/pit.c kernel/pit.h kernel/io.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/keyboard.o: kernel/keyboard.c kernel/keyboard.h kernel/io.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/shell.o: kernel/shell.c kernel/shell.h kernel/console.h kernel/heap.h kernel/keyboard.h \
-		kernel/paging.h kernel/pit.h kernel/limine.h Makefile
-	mkdir -p build
-	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel.elf: build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o \
-		build/heap.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o \
-		kernel/linker.ld Makefile
-	$(KERNEL_LD) -T kernel/linker.ld -o $@ build/kernel.o build/console.o build/graphics.o \
-		build/font.o build/paging.o build/heap.o build/idt.o build/pic.o build/pit.o \
-		build/keyboard.o build/shell.o
-
-$(LIMINE_ARCHIVE):
-	mkdir -p build
-	curl -fL \
-		https://github.com/Limine-Bootloader/Limine/releases/download/v$(LIMINE_VERSION)/limine-binary.tar.gz \
-		-o $@
-
-build/limine/.prepared: $(LIMINE_ARCHIVE) Makefile
-	rm -rf build/limine
-	mkdir -p build/limine
-	tar -xzf $(LIMINE_ARCHIVE) --strip-components=1 -C build/limine
-	$(MAKE) -C build/limine CC=$(HOST_CC)
-	touch $@
-
-build/jmcos.iso: build/kernel.elf limine.conf build/limine/.prepared Makefile
+$(ISO): build/kernel.elf limine.conf $(LIMINE_INPUTS) $(LIMINE_PREPARED) Makefile
 	rm -rf build/iso_root
 	mkdir -p build/iso_root/boot/limine build/iso_root/EFI/BOOT
 	cp build/kernel.elf build/iso_root/boot/kernel.elf
@@ -125,34 +82,25 @@ build/jmcos.iso: build/kernel.elf limine.conf build/limine/.prepared Makefile
 		build/iso_root -o $@
 	build/limine/limine bios-install $@
 
-iso: build/jmcos.iso
+iso: $(ISO)
 
-# allow Cocoa 2 seconds to cache the corner preference, then unset it globally
-run: build/jmcos.iso
-	@set -e; \
-		corner_reset_pid=; \
-		cleanup() { \
-			if [ -n "$$corner_reset_pid" ]; then \
-				kill "$$corner_reset_pid" 2>/dev/null || :; \
-				wait "$$corner_reset_pid" 2>/dev/null || :; \
-			fi; \
-			defaults delete -g NSConvolutionOverride1 >/dev/null 2>&1 || :; \
-		}; \
-		trap cleanup EXIT; \
-		trap 'exit 129' HUP; \
-		trap 'exit 130' INT; \
-		trap 'exit 143' TERM; \
-		defaults write -g NSConvolutionOverride1 -float 0.01; \
-		(sleep 2; defaults delete -g NSConvolutionOverride1 || :) >/dev/null 2>&1 & \
-		corner_reset_pid=$$!; \
-		qemu-system-x86_64 \
-			-accel tcg \
-			-m 128M \
-			-cdrom $< \
-			-boot d \
-			-debugcon stdio \
-			-no-reboot \
-			-no-shutdown
+run: $(ISO)
+	@sh scripts/run-qemu.sh qemu-system-x86_64 \
+		-accel tcg \
+		-m 128M \
+		-cdrom $< \
+		-boot d \
+		-debugcon stdio \
+		-no-reboot \
+		-no-shutdown
 
 clean:
 	rm -rf build
+
+ifneq ($(call config_changed,$(KERNEL_CONFIG),build/kernel.flags),)
+build/kernel.flags $(KERNEL_OBJECTS) build/kernel.elf $(ISO): FORCE
+endif
+
+FORCE:
+
+-include $(KERNEL_OBJECTS:.o=.d)
