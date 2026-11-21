@@ -109,11 +109,9 @@ static __attribute__((interrupt)) void page_fault_handler(
     loop();
 }
 
-static volatile uint64_t timer_ticks;
-
 static __attribute__((interrupt)) void timer_handler(struct interrupt_frame *frame) {
     (void)frame;
-    ++timer_ticks;
+    pit_on_irq();
     pic_eoi_master();
 }
 

@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "keyboard.h"
+#include "pit.h"
 
 struct shell_command {
     const char *name;
@@ -10,11 +11,13 @@ struct shell_command {
 void cmd_help(struct console *con, const char *args);
 void cmd_clear(struct console *con, const char *args);
 void cmd_echo(struct console *con, const char *args);
+void cmd_uptime(struct console *con, const char *args);
 
 static const struct shell_command commands[] = {
     {"help", "print this help message", cmd_help},
     {"clear", "clear the console", cmd_clear},
     {"echo", "print the given arguments", cmd_echo},
+    {"uptime", "show time since kernel startup", cmd_uptime},
 };
 
 void cmd_help(struct console *con, const char *args) {
@@ -57,6 +60,13 @@ void cmd_echo(struct console *con, const char *args) {
     (void)args;
     console_write(con, args);
     console_putc(con, '\n');
+}
+
+void cmd_uptime(struct console *con, const char *args) {
+    (void)args;
+    uint64_t seconds = pit_get_ticks() / PIT_TICKS_PER_SECOND;
+    console_write_u64(con, seconds);
+    console_write(con, " s\n");
 }
 
 static bool string_equal(const char *a, const char *b) {

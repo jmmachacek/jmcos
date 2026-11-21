@@ -82,7 +82,7 @@ build/keyboard.o: kernel/keyboard.c kernel/keyboard.h kernel/io.h Makefile
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
 build/shell.o: kernel/shell.c kernel/shell.h kernel/console.h kernel/heap.h kernel/keyboard.h \
-		kernel/paging.h kernel/limine.h Makefile
+		kernel/paging.h kernel/pit.h kernel/limine.h Makefile
 	mkdir -p build
 	$(KERNEL_CC) $(KERNEL_CFLAGS) -c $< -o $@
 
