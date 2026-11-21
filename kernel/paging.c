@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <string.h>
 
 #include "paging.h"
 
@@ -41,10 +42,7 @@ bool page_alloc(struct page_allocator *allocator, uint64_t *physical_out) {
 }
 
 void page_zero(void *page) {
-    unsigned char *bytes = page;
-    for (uint64_t i = 0; i < PAGE_SIZE; ++i) {
-        bytes[i] = 0;
-    }
+    memset(page, 0, PAGE_SIZE);
 }
 
 void page_free(struct page_allocator *allocator, uint64_t physical) {

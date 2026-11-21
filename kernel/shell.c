@@ -159,9 +159,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                         continue;
                     }
 
-                    for (size_t i = 0; i < len; ++i) {
-                        new_line[i] = line[i];
-                    }
+                    memcpy(new_line, line, len);
                     line = new_line;
                     capacity *= 2;
                 }
