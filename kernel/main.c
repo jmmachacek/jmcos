@@ -60,7 +60,7 @@ void debug_write_hex64(uint64_t value) {
 }
 
 static void loop(void) {
-    while (1) {
+    for (;;) {
     }
 }
 
@@ -208,5 +208,10 @@ void kernel_main(void) {
         console_putc(&con, '\n');
     }
 
-    loop();
+    for (;;) {
+        char c;
+        if (keyboard_read_char(&c)) {
+            console_putc(&con, c);
+        }
+    }
 }
