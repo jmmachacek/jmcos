@@ -5,6 +5,7 @@
 #include "heap.h"
 #include "idt.h"
 #include "pic.h"
+#include "pit.h"
 
 #include "limine.h"
 
@@ -107,6 +108,14 @@ static __attribute__((interrupt)) void page_fault_handler(
     loop();
 }
 
+static volatile uint64_t timer_ticks;
+
+static __attribute__((interrupt)) void timer_handler(struct interrupt_frame *frame) {
+    (void)frame;
+    ++timer_ticks;
+    pic_eoi_master();
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_write("fatal: base revision not supported by bootloader\n");
@@ -118,9 +127,11 @@ void kernel_main(void) {
     idt_set_interrupt_gate(6, (uintptr_t)invalid_opcode_handler, code_selector);
     idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector);
     idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
+    idt_set_interrupt_gate(0x20, (uintptr_t)timer_handler, code_selector);
     idt_load();
 
     pic_init();
+    pit_init();
 
     if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {

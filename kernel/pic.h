@@ -5,4 +5,6 @@
 
 void pic_init(void);
 
+void pic_eoi_master(void);
+
 #endif

@@ -1,10 +1,7 @@
 #include <stdint.h>
 
+#include "io.h"
 #include "pic.h"
-
-static void outb(uint16_t port, uint8_t value) {
-    __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
-}
 
 void pic_init() {
     // to master PIC
@@ -22,4 +19,9 @@ void pic_init() {
     // mask all interrupt requests
     outb(0x21, 0xFF);
     outb(0xA1, 0xFF);
+}
+
+void pic_eoi_master() {
+    // send EOI to master PIC to acknowledge the interrupt
+    outb(0x20, 0x20);
 }

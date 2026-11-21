@@ -13,3 +13,9 @@ CompileFlags:
         - -Wextra
         - -Werror
         - -g
+---
+If:
+    PathMatch: 'kernel/.*\.h'
+CompileFlags:
+    Remove: [-x]
+    Add: [-xc-header]
