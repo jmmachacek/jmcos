@@ -3,9 +3,9 @@
 
 #include <stdint.h>
 
-#define FONT_WIDTH 8u
-#define FONT_HEIGHT 12u
+#define FONT_WIDTH 16u
+#define FONT_HEIGHT 24u
 
-extern const uint8_t font[128][FONT_HEIGHT];
+extern const uint16_t font[128][FONT_HEIGHT];
 
 #endif

@@ -173,7 +173,7 @@ void kernel_main(void) {
         .fb = fb,
         .fg_color = make_color(fb, 230, 237, 243),
         .bg_color = make_color(fb, 20, 24, 32),
-        .scale = 2,
+        .scale = 1,
     };
 
     console_clear(&con);
