@@ -1,7 +1,9 @@
-#include "shell.h"
+#include <string.h>
+
 #include "console.h"
 #include "keyboard.h"
 #include "pit.h"
+#include "shell.h"
 
 struct shell_context {
     struct console *con;
@@ -34,21 +36,16 @@ static void cmd_help(struct shell_context *ctx, const char *args) {
 
     size_t max_name_len = 0;
     for (size_t i = 0; i < n_commands; ++i) {
-        size_t name_len = 0;
-        while (commands[i].name[name_len] != '\0') {
-            ++name_len;
-        }
+        size_t name_len = strlen(commands[i].name);
         if (name_len > max_name_len) {
             max_name_len = name_len;
         }
     }
 
     for (size_t i = 0; i < n_commands; ++i) {
-        size_t name_len = 0;
-        while (commands[i].name[name_len] != '\0') {
-            console_putc(ctx->con, commands[i].name[name_len]);
-            ++name_len;
-        }
+        console_write(ctx->con, commands[i].name);
+
+        size_t name_len = strlen(commands[i].name);
         while (name_len < max_name_len + 4) {
             console_putc(ctx->con, ' ');
             ++name_len;
@@ -88,14 +85,6 @@ static void cmd_mem(struct shell_context *ctx, const char *args) {
     console_putc(ctx->con, '\n');
 }
 
-static bool string_equal(const char *a, const char *b) {
-    while (*a != '\0' && *b != '\0' && *a == *b) {
-        ++a;
-        ++b;
-    }
-    return *a == *b;
-}
-
 static void shell_run_command(struct shell_context *ctx, char *line) {
     char *name = line;
     while (*name != '\0' && *name == ' ') {
@@ -116,7 +105,7 @@ static void shell_run_command(struct shell_context *ctx, char *line) {
 
     size_t n_commands = sizeof(commands) / sizeof(commands[0]);
     for (size_t i = 0; i < n_commands; ++i) {
-        if (string_equal(name, commands[i].name)) {
+        if (strcmp(name, commands[i].name) == 0) {
             commands[i].run(ctx, args);
             return;
         }

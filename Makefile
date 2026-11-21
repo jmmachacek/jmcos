@@ -5,11 +5,12 @@ KERNEL_CC := x86_64-elf-gcc
 KERNEL_LD := x86_64-elf-ld
 KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone \
 	-fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
-override KERNEL_CFLAGS += $(EXTRA_CFLAGS) -MMD -MP
+override KERNEL_CFLAGS += -Ikernel/std $(EXTRA_CFLAGS) -MMD -MP
 KERNEL_COMPILE := $(KERNEL_CC) $(KERNEL_CFLAGS)
 KERNEL_CONFIG := $(KERNEL_COMPILE) $(KERNEL_LD)
 KERNEL_OBJECTS := build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o \
-	build/heap.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o
+	build/heap.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o \
+	build/std/string.o
 ISO := build/jmcos.iso
 
 shell_quote = '$(subst ','"'"',$(1))'
@@ -55,6 +56,7 @@ build/kernel.o: kernel/main.c Makefile build/kernel.flags
 	$(KERNEL_COMPILE) -c $< -o $@
 
 build/%.o: kernel/%.c Makefile build/kernel.flags
+	@mkdir -p $(@D)
 	$(KERNEL_COMPILE) -c $< -o $@
 
 build/kernel.elf: $(KERNEL_OBJECTS) kernel/linker.ld Makefile
