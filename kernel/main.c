@@ -4,6 +4,7 @@
 #include "graphics.h"
 #include "heap.h"
 #include "idt.h"
+#include "keyboard.h"
 #include "pic.h"
 #include "pit.h"
 
@@ -116,6 +117,12 @@ static __attribute__((interrupt)) void timer_handler(struct interrupt_frame *fra
     pic_eoi_master();
 }
 
+static __attribute__((interrupt)) void keyboard_handler(struct interrupt_frame *frame) {
+    (void)frame;
+    keyboard_on_irq();
+    pic_eoi_master();
+}
+
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_write("fatal: base revision not supported by bootloader\n");
@@ -128,12 +135,13 @@ void kernel_main(void) {
     idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector);
     idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
     idt_set_interrupt_gate(0x20, (uintptr_t)timer_handler, code_selector);
+    idt_set_interrupt_gate(0x21, (uintptr_t)keyboard_handler, code_selector);
     idt_load();
 
     pic_init();
     pit_init();
     pic_use_legacy_routing();
-    pic_set_master_mask(0xFE); // allow IRQ0 through the PIC
+    pic_set_master_mask(0xFC); // allow IRQ0 and IRQ1 through the PIC
     __asm__ volatile("sti" : : : "memory");
 
     if (framebuffer_request.response == NULL ||
