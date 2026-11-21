@@ -19,6 +19,7 @@ static const char unshifted[128] = {
     [0x0B] = '0',
     [0x0C] = '-',
     [0x0D] = '=',
+    [0x0E] = '\b',
     [0x10] = 'q',
     [0x11] = 'w',
     [0x12] = 'e',

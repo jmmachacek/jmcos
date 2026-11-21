@@ -9,6 +9,23 @@ void console_putc(struct console *con, char c) {
         return;
     }
 
+    if (c == '\b') {
+        if (con->col == 0) {
+            if (con->row == 0) {
+                return;
+            }
+            --con->row;
+            con->col = total_cols;
+        }
+
+        --con->col;
+        fill_rect(
+            con->fb, con->col * FONT_WIDTH, con->row * FONT_HEIGHT, FONT_WIDTH, FONT_HEIGHT,
+            con->bg_color
+        );
+        return;
+    }
+
     if (c == '\n' || con->col == total_cols) {
         con->col = 0;
         ++con->row;

@@ -208,9 +208,11 @@ void kernel_main(void) {
     for (;;) {
         char c;
         if (keyboard_read_char(&c)) {
-            if (c != '\n' && len < sizeof(line) - 1) {
-                line[len++] = c;
-                console_putc(&con, c);
+            if (c == '\b') {
+                if (len > 0) {
+                    --len;
+                    console_putc(&con, '\b');
+                }
             } else if (c == '\n') {
                 console_putc(&con, '\n');
                 line[len] = '\0';
@@ -233,6 +235,9 @@ void kernel_main(void) {
 
                 len = 0;
                 console_write(&con, "jmcos> ");
+            } else if (len < sizeof(line) - 1) {
+                line[len++] = c;
+                console_putc(&con, c);
             }
         }
     }
