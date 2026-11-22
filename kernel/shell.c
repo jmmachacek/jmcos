@@ -94,13 +94,14 @@ static void shell_run_command(struct shell_context *ctx, char *line) {
         return;
     }
 
-    char *args = name;
-    while (*args != '\0' && *args != ' ') {
-        ++args;
-    }
-    while (*args == ' ') {
-        *args = '\0';
-        ++args;
+    char *separator = strchr(name, ' ');
+    const char *args = "";
+    if (separator != NULL) {
+        *separator = '\0';
+        args = separator + 1;
+        while (*args == ' ') {
+            ++args;
+        }
     }
 
     size_t n_commands = sizeof(commands) / sizeof(commands[0]);
