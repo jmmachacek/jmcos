@@ -22,4 +22,6 @@ void console_write_hex64(struct console *con, uint64_t value);
 
 void console_clear(struct console *con);
 
+void console_toggle_cursor(struct console *con);
+
 #endif

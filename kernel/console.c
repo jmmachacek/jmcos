@@ -25,6 +25,10 @@ void console_putc(struct console *con, char c) {
             con->fb, con->col * cell_width, con->row * cell_height, cell_width, cell_height,
             con->bg_color
         );
+        if (con->col == 0 && con->row > 0) {
+            --con->row;
+            con->col = total_cols;
+        }
         return;
     }
 
@@ -40,10 +44,10 @@ void console_putc(struct console *con, char c) {
                 con->fb->height - con->row * cell_height, con->bg_color
             );
         }
+    }
 
-        if (c == '\n') {
-            return;
-        }
+    if (c == '\n') {
+        return;
     }
 
     uint64_t x = con->col * cell_width;
@@ -92,4 +96,23 @@ void console_clear(struct console *con) {
     fill_rect(con->fb, 0, 0, con->fb->width, con->fb->height, con->bg_color);
     con->col = 0;
     con->row = 0;
+}
+
+void console_toggle_cursor(struct console *con) {
+    uint64_t cell_width = FONT_WIDTH * con->scale;
+    uint64_t cell_height = FONT_HEIGHT * con->scale;
+    uint64_t total_cols = con->fb->width / cell_width;
+    uint64_t total_rows = con->fb->height / cell_height;
+    if (total_cols == 0 || total_rows == 0) {
+        return;
+    }
+
+    const uint64_t cursor_width = 2;
+    uint64_t x = con->col * cell_width;
+    uint64_t y = con->row * cell_height;
+    if (con->col == total_cols) {
+        x -= cursor_width;
+    }
+
+    xor_rect(con->fb, x, y, cursor_width, cell_height, con->fg_color ^ con->bg_color);
 }

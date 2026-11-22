@@ -128,6 +128,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
     };
     size_t len = 0;
     console_write(con, "jmcos> ");
+    console_toggle_cursor(con);
 
     for (;;) {
         __asm__ volatile("cli" : : : "memory");
@@ -138,10 +139,13 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
 
             if (c == '\b') {
                 if (len > 0) {
+                    console_toggle_cursor(con);
                     --len;
                     console_putc(con, '\b');
+                    console_toggle_cursor(con);
                 }
             } else if (c == '\n') {
+                console_toggle_cursor(con);
                 console_putc(con, '\n');
                 line[len] = '\0';
 
@@ -149,6 +153,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
 
                 len = 0;
                 console_write(con, "jmcos> ");
+                console_toggle_cursor(con);
             } else {
                 if (len == capacity - 1) {
                     if (capacity >= 512) {
@@ -164,8 +169,10 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                     line = new_line;
                     capacity *= 2;
                 }
+                console_toggle_cursor(con);
                 line[len++] = c;
                 console_putc(con, c);
+                console_toggle_cursor(con);
             }
         } else {
             __asm__ volatile("sti\n\thlt" : : : "memory");

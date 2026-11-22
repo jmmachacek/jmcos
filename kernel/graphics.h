@@ -11,6 +11,11 @@ void fill_rect(
     uint32_t color
 );
 
+void xor_rect(
+    const struct limine_framebuffer *fb, uint64_t x, uint64_t y, uint64_t width, uint64_t height,
+    uint32_t mask
+);
+
 void draw_glyph(
     const struct limine_framebuffer *fb, uint64_t x, uint64_t y, const uint16_t glyph[FONT_HEIGHT],
     uint32_t color, uint16_t scale

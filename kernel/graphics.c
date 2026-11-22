@@ -36,6 +36,32 @@ void fill_rect(
     }
 }
 
+void xor_rect(
+    const struct limine_framebuffer *fb, uint64_t x, uint64_t y, uint64_t width, uint64_t height,
+    uint32_t mask
+) {
+    if (width == 0 || height == 0) {
+        return;
+    }
+
+    uint64_t visible_width = fb->width - x;
+    if (visible_width < width) {
+        width = visible_width;
+    }
+    uint64_t visible_height = fb->height - y;
+    if (visible_height < height) {
+        height = visible_height;
+    }
+
+    volatile uint32_t *pixels = fb->address;
+    uint64_t stride = fb->pitch / sizeof(uint32_t);
+    for (uint64_t py = y; py < y + height; ++py) {
+        for (uint64_t px = x; px < x + width; ++px) {
+            pixels[py * stride + px] ^= mask;
+        }
+    }
+}
+
 void draw_glyph(
     const struct limine_framebuffer *fb, uint64_t x, uint64_t y, const uint16_t glyph[FONT_HEIGHT],
     uint32_t color, uint16_t scale
