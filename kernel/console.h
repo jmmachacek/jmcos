@@ -20,6 +20,8 @@ void console_write_u64(struct console *con, uint64_t value);
 
 void console_write_hex64(struct console *con, uint64_t value);
 
+void console_writef(struct console *con, const char *format, ...);
+
 void console_clear(struct console *con);
 
 void console_toggle_cursor(struct console *con);

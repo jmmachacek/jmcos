@@ -42,17 +42,15 @@ static void cmd_help(struct shell_context *ctx, const char *args) {
         }
     }
 
+    size_t column_width = max_name_len + 4;
+    char padding[column_width + 1];
+    memset(padding, ' ', column_width);
+    padding[column_width] = '\0';
+
     for (size_t i = 0; i < n_commands; ++i) {
-        console_write(ctx->con, commands[i].name);
-
-        size_t name_len = strlen(commands[i].name);
-        while (name_len < max_name_len + 4) {
-            console_putc(ctx->con, ' ');
-            ++name_len;
-        }
-
-        console_write(ctx->con, commands[i].description);
-        console_putc(ctx->con, '\n');
+        const struct shell_command *command = &commands[i];
+        const char *spaces = padding + strlen(command->name);
+        console_writef(ctx->con, "%s%s%s\n", command->name, spaces, command->description);
     }
 }
 
@@ -62,27 +60,25 @@ static void cmd_clear(struct shell_context *ctx, const char *args) {
 }
 
 static void cmd_echo(struct shell_context *ctx, const char *args) {
-    (void)args;
-    console_write(ctx->con, args);
-    console_putc(ctx->con, '\n');
+    console_writef(ctx->con, "%s\n", args);
 }
 
 static void cmd_uptime(struct shell_context *ctx, const char *args) {
     (void)args;
     uint64_t seconds = pit_get_ticks() / PIT_TICKS_PER_SECOND;
-    console_write_u64(ctx->con, seconds);
-    console_write(ctx->con, " s\n");
+    console_writef(ctx->con, "%lu s\n", seconds);
 }
 
 static void cmd_mem(struct shell_context *ctx, const char *args) {
     (void)args;
-    console_write(ctx->con, "heap used      ");
-    console_write_u64(ctx->con, ctx->heap->next - ctx->heap->base);
-    console_write(ctx->con, "\nheap mapped    ");
-    console_write_u64(ctx->con, ctx->heap->mapped_end - ctx->heap->base);
-    console_write(ctx->con, "\nheap capacity  ");
-    console_write_u64(ctx->con, ctx->heap->limit - ctx->heap->base);
-    console_putc(ctx->con, '\n');
+    const struct kernel_heap *heap = ctx->heap;
+    console_writef(
+        ctx->con,
+        "heap used      %lu\n"
+        "heap mapped    %lu\n"
+        "heap capacity  %lu\n",
+        heap->next - heap->base, heap->mapped_end - heap->base, heap->limit - heap->base
+    );
 }
 
 static void shell_run_command(struct shell_context *ctx, char *line) {

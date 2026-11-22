@@ -1,3 +1,5 @@
+#include <stdarg.h>
+
 #include "console.h"
 #include "font.h"
 #include "graphics.h"
@@ -90,6 +92,61 @@ void console_write_hex64(struct console *con, uint64_t value) {
     for (uint64_t shift = 64; shift > 0; shift -= 4) {
         console_putc(con, digits[(value >> (shift - 4)) & 0xfULL]);
     }
+}
+
+void console_writef(struct console *con, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+
+    while (*format != '\0') {
+        if (*format != '%') {
+            console_putc(con, *format++);
+            continue;
+        }
+        ++format;
+
+        if (*format == 'l' && format[1] == 'u') {
+            unsigned long value = va_arg(args, unsigned long);
+            console_write_u64(con, value);
+            format += 2;
+            continue;
+        }
+
+        switch (*format) {
+        case 's': {
+            const char *str = va_arg(args, void *);
+            console_write(con, str);
+            break;
+        }
+
+        case 'c': {
+            char c = va_arg(args, int);
+            console_putc(con, c);
+            break;
+        }
+
+        case 'u': {
+            unsigned int value = va_arg(args, unsigned int);
+            console_write_u64(con, value);
+            break;
+        }
+
+        case '%': {
+            console_putc(con, '%');
+            break;
+        }
+
+        default: {
+            console_write(con, format - 1);
+            va_end(args);
+            return;
+        }
+        }
+
+        ++format;
+    }
+
+    va_end(args);
 }
 
 void console_clear(struct console *con) {
