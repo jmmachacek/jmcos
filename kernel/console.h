@@ -1,6 +1,9 @@
 #ifndef JMCOS_CONSOLE_H
 #define JMCOS_CONSOLE_H
 
+#include <stdbool.h>
+#include <stddef.h>
+
 #include "limine.h"
 
 struct console {
@@ -24,6 +27,6 @@ void console_writef(struct console *con, const char *format, ...);
 
 void console_clear(struct console *con);
 
-void console_toggle_cursor(struct console *con);
+bool console_toggle_cursor(struct console *con, size_t cells_back);
 
 #endif

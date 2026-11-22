@@ -85,8 +85,9 @@ bool keyboard_read_scancode(uint8_t *out) {
     return true;
 }
 
-bool keyboard_read_char(char *out) {
+bool keyboard_read_key(int *out) {
     static uint64_t bytes_to_skip = 0;
+    static bool extended = false;
     uint8_t scancode;
 
     while (keyboard_read_scancode(&scancode)) {
@@ -95,8 +96,20 @@ bool keyboard_read_char(char *out) {
             continue;
         }
 
+        if (extended) {
+            extended = false;
+            if (scancode == 0x4B) {
+                *out = KEY_LEFT;
+                return true;
+            } else if (scancode == 0x4D) {
+                *out = KEY_RIGHT;
+                return true;
+            }
+            continue;
+        }
+
         if (scancode == 0xE0) {
-            bytes_to_skip = 1;
+            extended = true;
             continue;
         }
         if (scancode == 0xE1) {

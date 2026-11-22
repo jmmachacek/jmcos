@@ -155,21 +155,34 @@ void console_clear(struct console *con) {
     con->row = 0;
 }
 
-void console_toggle_cursor(struct console *con) {
+bool console_toggle_cursor(struct console *con, size_t cells_back) {
     uint64_t cell_width = FONT_WIDTH * con->scale;
     uint64_t cell_height = FONT_HEIGHT * con->scale;
     uint64_t total_cols = con->fb->width / cell_width;
     uint64_t total_rows = con->fb->height / cell_height;
     if (total_cols == 0 || total_rows == 0) {
-        return;
+        return false;
+    }
+
+    uint64_t row = con->row;
+    uint64_t col = con->col;
+    if (cells_back > 0) {
+        uint64_t end = row * total_cols + col;
+        if (cells_back > end) {
+            return false;
+        }
+        uint64_t cell = end - cells_back;
+        row = cell / total_cols;
+        col = cell % total_cols;
     }
 
     const uint64_t cursor_width = 2;
-    uint64_t x = con->col * cell_width;
-    uint64_t y = con->row * cell_height;
-    if (con->col == total_cols) {
+    uint64_t x = col * cell_width;
+    uint64_t y = row * cell_height;
+    if (col == total_cols) {
         x -= cursor_width;
     }
 
     xor_rect(con->fb, x, y, cursor_width, cell_height, con->fg_color ^ con->bg_color);
+    return true;
 }

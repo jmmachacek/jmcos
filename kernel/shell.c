@@ -123,25 +123,48 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
         .heap = heap,
     };
     size_t len = 0;
+    size_t caret_back = 0;
     console_write(con, "jmcos> ");
-    console_toggle_cursor(con);
+    console_toggle_cursor(con, 0);
 
     for (;;) {
         __asm__ volatile("cli" : : : "memory");
 
-        char c;
-        if (keyboard_read_char(&c)) {
+        int key;
+        if (keyboard_read_key(&key)) {
             __asm__ volatile("sti" : : : "memory");
 
+            if (key == KEY_LEFT || key == KEY_RIGHT) {
+                size_t next_back = caret_back;
+
+                if (key == KEY_LEFT && caret_back < len) {
+                    ++next_back;
+                } else if (key == KEY_RIGHT && caret_back > 0) {
+                    --next_back;
+                } else {
+                    continue;
+                }
+
+                console_toggle_cursor(con, caret_back);
+                if (console_toggle_cursor(con, next_back)) {
+                    caret_back = next_back;
+                } else {
+                    console_toggle_cursor(con, caret_back);
+                }
+                continue;
+            }
+
+            char c = (char)key;
             if (c == '\b') {
                 if (len > 0) {
-                    console_toggle_cursor(con);
+                    console_toggle_cursor(con, caret_back);
                     --len;
                     console_putc(con, '\b');
-                    console_toggle_cursor(con);
+                    caret_back = 0;
+                    console_toggle_cursor(con, caret_back);
                 }
             } else if (c == '\n') {
-                console_toggle_cursor(con);
+                console_toggle_cursor(con, caret_back);
                 console_putc(con, '\n');
                 line[len] = '\0';
 
@@ -149,7 +172,8 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
 
                 len = 0;
                 console_write(con, "jmcos> ");
-                console_toggle_cursor(con);
+                caret_back = 0;
+                console_toggle_cursor(con, caret_back);
             } else {
                 if (len == capacity - 1) {
                     if (capacity >= 512) {
@@ -165,10 +189,24 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                     line = new_line;
                     capacity *= 2;
                 }
-                console_toggle_cursor(con);
-                line[len++] = c;
-                console_putc(con, c);
-                console_toggle_cursor(con);
+
+                console_toggle_cursor(con, caret_back);
+                for (size_t i = 0; i < caret_back; ++i) {
+                    console_putc(con, '\b');
+                }
+
+                size_t pos = len - caret_back;
+                memmove(line + pos + 1, line + pos, caret_back);
+                line[pos] = c;
+                ++len;
+                for (size_t i = pos; i < len; ++i) {
+                    console_putc(con, line[i]);
+                }
+
+                if (!console_toggle_cursor(con, caret_back)) {
+                    caret_back = 0;
+                    console_toggle_cursor(con, caret_back);
+                }
             }
         } else {
             __asm__ volatile("sti\n\thlt" : : : "memory");
