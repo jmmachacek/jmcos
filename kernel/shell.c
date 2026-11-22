@@ -155,11 +155,24 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
             }
 
             char c = (char)key;
+            size_t pos = len - caret_back;
             if (c == '\b') {
-                if (len > 0) {
-                    console_toggle_cursor(con, caret_back);
-                    --len;
+                if (pos == 0) {
+                    continue;
+                }
+
+                console_toggle_cursor(con, caret_back);
+                for (size_t i = 0; i <= caret_back; ++i) {
                     console_putc(con, '\b');
+                }
+
+                memmove(line + pos - 1, line + pos, caret_back);
+                --len;
+                for (size_t i = pos - 1; i < len; ++i) {
+                    console_putc(con, line[i]);
+                }
+
+                if (!console_toggle_cursor(con, caret_back)) {
                     caret_back = 0;
                     console_toggle_cursor(con, caret_back);
                 }
@@ -195,7 +208,6 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                     console_putc(con, '\b');
                 }
 
-                size_t pos = len - caret_back;
                 memmove(line + pos + 1, line + pos, caret_back);
                 line[pos] = c;
                 ++len;
