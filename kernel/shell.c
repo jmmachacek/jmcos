@@ -154,21 +154,31 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                 continue;
             }
 
-            char c = (char)key;
             size_t pos = len - caret_back;
-            if (c == '\b') {
-                if (pos == 0) {
-                    continue;
+            if (key == '\b' || key == KEY_DELETE) {
+                size_t erase_pos;
+                if (key == '\b') {
+                    if (pos == 0) {
+                        continue;
+                    }
+                    erase_pos = pos - 1;
+                } else {
+                    if (pos == len) {
+                        continue;
+                    }
+                    erase_pos = pos;
                 }
 
                 console_toggle_cursor(con, caret_back);
-                for (size_t i = 0; i <= caret_back; ++i) {
+                for (size_t i = 0; i < len - erase_pos; ++i) {
                     console_putc(con, '\b');
                 }
 
-                memmove(line + pos - 1, line + pos, caret_back);
+                size_t suffix_len = len - erase_pos - 1;
+                memmove(line + erase_pos, line + erase_pos + 1, suffix_len);
                 --len;
-                for (size_t i = pos - 1; i < len; ++i) {
+                caret_back = suffix_len;
+                for (size_t i = erase_pos; i < len; ++i) {
                     console_putc(con, line[i]);
                 }
 
@@ -176,7 +186,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                     caret_back = 0;
                     console_toggle_cursor(con, caret_back);
                 }
-            } else if (c == '\n') {
+            } else if (key == '\n') {
                 console_toggle_cursor(con, caret_back);
                 console_putc(con, '\n');
                 line[len] = '\0';
@@ -187,7 +197,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                 console_write(con, "jmcos> ");
                 caret_back = 0;
                 console_toggle_cursor(con, caret_back);
-            } else {
+            } else if (key >= ' ' && key <= '~') { // printable ASCII character
                 if (len == capacity - 1) {
                     if (capacity >= 512) {
                         continue;
@@ -209,7 +219,7 @@ void shell_run(struct console *con, struct kernel_heap *heap) {
                 }
 
                 memmove(line + pos + 1, line + pos, caret_back);
-                line[pos] = c;
+                line[pos] = (char)key;
                 ++len;
                 for (size_t i = pos; i < len; ++i) {
                     console_putc(con, line[i]);

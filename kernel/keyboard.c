@@ -98,12 +98,19 @@ bool keyboard_read_key(int *out) {
 
         if (extended) {
             extended = false;
-            if (scancode == 0x4B) {
+            switch (scancode) {
+            case 0x4B: {
                 *out = KEY_LEFT;
                 return true;
-            } else if (scancode == 0x4D) {
+            }
+            case 0x4D: {
                 *out = KEY_RIGHT;
                 return true;
+            }
+            case 0x53: {
+                *out = KEY_DELETE;
+                return true;
+            }
             }
             continue;
         }
