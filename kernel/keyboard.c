@@ -5,7 +5,6 @@ static volatile uint8_t queue[64];
 static volatile uint8_t head = 0;
 static volatile uint8_t tail = 0;
 
-// unshifted US layout for scan code set 1
 static const char unshifted[128] = {
     [0x02] = '1',
     [0x03] = '2',
@@ -59,6 +58,30 @@ static const char unshifted[128] = {
     [0x39] = ' ',
 };
 
+static const char shifted[128] = {
+    [0x02] = '!',
+    [0x03] = '@',
+    [0x04] = '#',
+    [0x05] = '$',
+    [0x06] = '%',
+    [0x07] = '^',
+    [0x08] = '&',
+    [0x09] = '*',
+    [0x0A] = '(',
+    [0x0B] = ')',
+    [0x0C] = '_',
+    [0x0D] = '+',
+    [0x1A] = '{',
+    [0x1B] = '}',
+    [0x27] = ':',
+    [0x28] = '"',
+    [0x29] = '~',
+    [0x2B] = '|',
+    [0x33] = '<',
+    [0x34] = '>',
+    [0x35] = '?',
+};
+
 void keyboard_on_irq(void) {
     uint8_t status = inb(0x64);
     if (!(status & 1)) {
@@ -88,6 +111,8 @@ bool keyboard_read_scancode(uint8_t *out) {
 bool keyboard_read_key(int *out) {
     static uint64_t bytes_to_skip = 0;
     static bool extended = false;
+    static bool left_shift = false;
+    static bool right_shift = false;
     uint8_t scancode;
 
     while (keyboard_read_scancode(&scancode)) {
@@ -123,6 +148,22 @@ bool keyboard_read_key(int *out) {
             bytes_to_skip = 5;
             continue;
         }
+        if (scancode == 0x2A) {
+            left_shift = true;
+            continue;
+        }
+        if (scancode == 0xAA) {
+            left_shift = false;
+            continue;
+        }
+        if (scancode == 0x36) {
+            right_shift = true;
+            continue;
+        }
+        if (scancode == 0xB6) {
+            right_shift = false;
+            continue;
+        }
         if (scancode & 0x80) {
             continue;
         }
@@ -130,6 +171,13 @@ bool keyboard_read_key(int *out) {
         char c = unshifted[scancode];
         if (c == '\0') {
             continue;
+        }
+        if (left_shift || right_shift) {
+            if (c >= 'a' && c <= 'z') {
+                c = 'A' + (c - 'a');
+            } else if (shifted[scancode] != '\0') {
+                c = shifted[scancode];
+            }
         }
 
         *out = c;
