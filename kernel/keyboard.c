@@ -113,6 +113,8 @@ bool keyboard_read_key(int *out) {
     static bool extended = false;
     static bool left_shift = false;
     static bool right_shift = false;
+    static bool caps_lock = false;
+    static bool caps_lock_down = false;
     uint8_t scancode;
 
     while (keyboard_read_scancode(&scancode)) {
@@ -140,29 +142,42 @@ bool keyboard_read_key(int *out) {
             continue;
         }
 
-        if (scancode == 0xE0) {
+        switch (scancode) {
+        case 0xE0: {
             extended = true;
             continue;
         }
-        if (scancode == 0xE1) {
+        case 0xE1: {
             bytes_to_skip = 5;
             continue;
         }
-        if (scancode == 0x2A) {
+        case 0x2A: {
             left_shift = true;
             continue;
         }
-        if (scancode == 0xAA) {
+        case 0xAA: {
             left_shift = false;
             continue;
         }
-        if (scancode == 0x36) {
+        case 0x36: {
             right_shift = true;
             continue;
         }
-        if (scancode == 0xB6) {
+        case 0xB6: {
             right_shift = false;
             continue;
+        }
+        case 0x3A: {
+            if (!caps_lock_down) {
+                caps_lock = !caps_lock;
+                caps_lock_down = true;
+            }
+            continue;
+        }
+        case 0xBA: {
+            caps_lock_down = false;
+            continue;
+        }
         }
         if (scancode & 0x80) {
             continue;
@@ -172,12 +187,12 @@ bool keyboard_read_key(int *out) {
         if (c == '\0') {
             continue;
         }
-        if (left_shift || right_shift) {
-            if (c >= 'a' && c <= 'z') {
-                c = 'A' + (c - 'a');
-            } else if (shifted[scancode] != '\0') {
-                c = shifted[scancode];
-            }
+        bool shift = left_shift || right_shift;
+        if (c >= 'a' && c <= 'z' && shift != caps_lock) {
+            c = 'A' + (c - 'a');
+        }
+        if (shift && shifted[scancode] != '\0') {
+            c = shifted[scancode];
         }
 
         *out = c;
