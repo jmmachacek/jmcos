@@ -9,7 +9,7 @@ override KERNEL_CFLAGS += -Ikernel/std $(EXTRA_CFLAGS) -MMD -MP
 KERNEL_COMPILE := $(KERNEL_CC) $(KERNEL_CFLAGS)
 KERNEL_CONFIG := $(KERNEL_COMPILE) $(KERNEL_LD)
 KERNEL_OBJECTS := build/kernel.o build/console.o build/graphics.o build/font.o build/paging.o \
-	build/heap.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o \
+	build/heap.o build/gdt.o build/idt.o build/pic.o build/pit.o build/keyboard.o build/shell.o \
 	build/std/string.o
 ISO := build/jmcos.iso
 

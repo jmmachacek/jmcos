@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "console.h"
+#include "gdt.h"
 #include "graphics.h"
 #include "heap.h"
 #include "idt.h"
@@ -126,6 +127,9 @@ void kernel_main(void) {
         debug_write("fatal: base revision not supported by bootloader\n");
         loop();
     }
+
+    __asm__ volatile("cli" : : : "memory");
+    gdt_init();
 
     uint64_t code_selector;
     __asm__ volatile("mov %%cs, %0" : "=r"(code_selector));
