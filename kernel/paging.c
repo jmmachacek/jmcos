@@ -122,3 +122,34 @@ bool address_space_create(
     *pml4_physical_out = pml4_physical;
     return true;
 }
+
+static void free_user_table(
+    struct page_allocator *allocator, uint64_t table_physical, unsigned level
+) {
+    uint64_t *table = (uint64_t *)(table_physical + allocator->hhdm_offset);
+    for (size_t i = 0; i < 512; ++i) {
+        if (!(table[i] & PAGE_PRESENT)) {
+            continue;
+        }
+
+        uint64_t physical = table[i] & 0x000ffffffffff000ULL;
+        if (level == 1) {
+            page_free(allocator, physical);
+        } else {
+            free_user_table(allocator, physical, level - 1);
+        }
+    }
+
+    page_free(allocator, table_physical);
+}
+
+void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physical) {
+    uint64_t *pml4 = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
+    for (size_t i = 0; i < 256; ++i) {
+        if (pml4[i] & PAGE_PRESENT) {
+            free_user_table(allocator, pml4[i] & 0x000ffffffffff000ULL, 3);
+        }
+    }
+
+    page_free(allocator, pml4_physical);
+}
