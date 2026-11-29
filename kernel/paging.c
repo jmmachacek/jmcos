@@ -102,3 +102,23 @@ bool map_page(
     table[index] = frame_physical | PAGE_PRESENT | flags;
     return true;
 }
+
+bool address_space_create(
+    struct page_allocator *allocator, uint64_t kernel_pml4_physical, uint64_t *pml4_physical_out
+) {
+    uint64_t pml4_physical;
+    if (!page_alloc(allocator, &pml4_physical)) {
+        return false;
+    }
+
+    const uint64_t *kernel_pml4 = (const uint64_t *)(kernel_pml4_physical + allocator->hhdm_offset);
+    uint64_t *new_pml4 = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
+    page_zero(new_pml4);
+
+    for (size_t i = 256; i < 512; ++i) {
+        new_pml4[i] = kernel_pml4[i] & ~PAGE_USER;
+    }
+
+    *pml4_physical_out = pml4_physical;
+    return true;
+}

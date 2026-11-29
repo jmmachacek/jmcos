@@ -34,4 +34,8 @@ bool map_page(
     uint64_t frame_physical, uint64_t flags
 );
 
+bool address_space_create(
+    struct page_allocator *allocator, uint64_t kernel_pml4_physical, uint64_t *pml4_physical_out
+);
+
 #endif
