@@ -53,8 +53,13 @@ void page_free(struct page_allocator *allocator, uint64_t physical) {
 
 bool map_page(
     struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
-    uint64_t frame_physical
+    uint64_t frame_physical, uint64_t flags
 ) {
+    // user mappings must be in the lower canonical half of the address space
+    if ((flags & PAGE_USER) && (virtual_address >= 0x0000800000000000ULL)) {
+        return false;
+    }
+
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
     uint64_t physical = pml4_physical;
 
@@ -64,19 +69,23 @@ bool map_page(
         uint64_t entry = table[index];
 
         // entry is not present -> allocate new page
-        if (!(entry & 1ULL)) {
+        if (!(entry & PAGE_PRESENT)) {
             uint64_t child_physical;
             if (!page_alloc(allocator, &child_physical)) {
                 return false;
             }
 
             page_zero((void *)(child_physical + allocator->hhdm_offset));
-            entry = child_physical | 3ULL;
+            entry = child_physical | PAGE_PRESENT | PAGE_WRITABLE | (flags & PAGE_USER);
             table[index] = entry;
         }
 
-        // entry is not a huge page and is writable
-        if ((entry & 0x80ULL) || !(entry & 2ULL)) {
+        // ensure entry is not a huge page and is writable
+        if ((entry & 0x80ULL) || !(entry & PAGE_WRITABLE)) {
+            return false;
+        }
+        // ensure entry user bit matches the requested user bit
+        if ((flags & PAGE_USER) != (entry & PAGE_USER)) {
             return false;
         }
 
@@ -86,11 +95,10 @@ bool map_page(
 
     uint64_t index = (virtual_address >> 12) & 0x1ffULL;
     // page is already mapped
-    if (table[index] & 1ULL) {
+    if (table[index] & PAGE_PRESENT) {
         return false;
     }
 
-    // set present and writable flags
-    table[index] = frame_physical | 3ULL;
+    table[index] = frame_physical | PAGE_PRESENT | flags;
     return true;
 }

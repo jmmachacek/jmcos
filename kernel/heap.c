@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "paging.h"
 
 bool heap_init(struct kernel_heap *heap, struct page_allocator *allocator, uint64_t pml4_physical) {
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
@@ -29,7 +30,7 @@ static bool heap_grow_page(struct kernel_heap *heap) {
         return false;
     }
 
-    if (!map_page(heap->allocator, heap->pml4_physical, heap->mapped_end, frame)) {
+    if (!map_page(heap->allocator, heap->pml4_physical, heap->mapped_end, frame, PAGE_WRITABLE)) {
         page_free(heap->allocator, frame);
         return false;
     }

@@ -8,6 +8,10 @@
 
 #define PAGE_SIZE 4096u
 
+#define PAGE_PRESENT (1ULL << 0)
+#define PAGE_WRITABLE (1ULL << 1)
+#define PAGE_USER (1ULL << 2)
+
 struct free_page;
 
 struct page_allocator {
@@ -27,7 +31,7 @@ void page_free(struct page_allocator *allocator, uint64_t physical);
 
 bool map_page(
     struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
-    uint64_t frame_physical
+    uint64_t frame_physical, uint64_t flags
 );
 
 #endif
