@@ -2,6 +2,7 @@
 
 #include "console.h"
 #include "font.h"
+#include "format.h"
 #include "graphics.h"
 
 void console_putc(struct console *con, char c) {
@@ -69,77 +70,14 @@ void console_write(struct console *con, const char *text) {
     }
 }
 
-static void console_write_u64(struct console *con, uint64_t value) {
-    if (value == 0) {
-        console_putc(con, '0');
-        return;
-    }
-
-    char buf[20];
-    uint64_t i = 0;
-
-    while (value > 0) {
-        buf[i++] = '0' + (value % 10);
-        value /= 10;
-    }
-
-    while (i > 0) {
-        console_putc(con, buf[--i]);
-    }
+static void console_format_putc(void *context, char c) {
+    console_putc(context, c);
 }
 
 void console_writef(struct console *con, const char *format, ...) {
     va_list args;
     va_start(args, format);
-
-    while (*format != '\0') {
-        if (*format != '%') {
-            console_putc(con, *format++);
-            continue;
-        }
-        ++format;
-
-        if (*format == 'l' && format[1] == 'u') {
-            unsigned long value = va_arg(args, unsigned long);
-            console_write_u64(con, value);
-            format += 2;
-            continue;
-        }
-
-        switch (*format) {
-        case 's': {
-            const char *str = va_arg(args, void *);
-            console_write(con, str);
-            break;
-        }
-
-        case 'c': {
-            char c = va_arg(args, int);
-            console_putc(con, c);
-            break;
-        }
-
-        case 'u': {
-            unsigned int value = va_arg(args, unsigned int);
-            console_write_u64(con, value);
-            break;
-        }
-
-        case '%': {
-            console_putc(con, '%');
-            break;
-        }
-
-        default: {
-            console_write(con, format - 1);
-            va_end(args);
-            return;
-        }
-        }
-
-        ++format;
-    }
-
+    format_writev(console_format_putc, con, format, args);
     va_end(args);
 }
 

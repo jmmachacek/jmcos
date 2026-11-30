@@ -6,11 +6,11 @@ _start:
     movl $SYSCALL_WRITE, %eax
     leaq message(%rip), %rdi
     movl $(message_end - message), %esi
-    int $0x80
+    int $SYSCALL_VECTOR
 
     movl $SYSCALL_EXIT, %eax
     xorl %edi, %edi
-    int $0x80
+    int $SYSCALL_VECTOR
     ud2
 
 message:
