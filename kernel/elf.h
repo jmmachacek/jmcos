@@ -1,6 +1,8 @@
 #ifndef JMCOS_ELF_H
 #define JMCOS_ELF_H
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 struct elf64_header {
@@ -36,5 +38,7 @@ struct elf64_program_header {
 _Static_assert(
     sizeof(struct elf64_program_header) == 56, "elf64_program_header size is not 56 bytes"
 );
+
+bool elf64_read_header(const void *image, size_t image_size, struct elf64_header *out);
 
 #endif
