@@ -7,9 +7,6 @@
 #include "syscall.h"
 #include "user.h"
 
-extern const uint8_t _binary_build_user_hello_elf_start[];
-extern const uint8_t _binary_build_user_hello_elf_end[];
-
 struct shell_context {
     struct console *con;
     const struct kernel_heap *heap;
@@ -20,6 +17,25 @@ struct shell_command {
     const char *description;
     void (*run)(struct shell_context *ctx, const char *args);
 };
+
+struct embedded_program {
+    const char *name;
+    const uint8_t *start;
+    const uint8_t *end;
+};
+
+extern const uint8_t _binary_build_user_hello_elf_start[];
+extern const uint8_t _binary_build_user_hello_elf_end[];
+
+extern const uint8_t _binary_build_user_false_elf_start[];
+extern const uint8_t _binary_build_user_false_elf_end[];
+
+static const struct embedded_program programs[] = {
+    {"hello", _binary_build_user_hello_elf_start, _binary_build_user_hello_elf_end},
+    {"false", _binary_build_user_false_elf_start, _binary_build_user_false_elf_end},
+};
+
+static const size_t n_programs = sizeof(programs) / sizeof(programs[0]);
 
 static void cmd_help(struct shell_context *ctx, const char *args);
 static void cmd_run(struct shell_context *ctx, const char *args);
@@ -63,17 +79,22 @@ static void cmd_help(struct shell_context *ctx, const char *args) {
 }
 
 static void cmd_run(struct shell_context *ctx, const char *args) {
-    if (strcmp(args, "hello") != 0) {
+    const struct embedded_program *embedded = NULL;
+    for (size_t i = 0; i < n_programs; ++i) {
+        if (strcmp(args, programs[i].name) == 0) {
+            embedded = &programs[i];
+            break;
+        }
+    }
+    if (embedded == NULL) {
         console_write(ctx->con, "unknown user program\n");
         return;
     }
 
     struct user_program program;
-    size_t image_size =
-        (uintptr_t)_binary_build_user_hello_elf_end - (uintptr_t)_binary_build_user_hello_elf_start;
+    size_t image_size = (uintptr_t)embedded->end - (uintptr_t)embedded->start;
     if (!user_program_create(
-            ctx->heap->allocator, ctx->heap->pml4_physical, _binary_build_user_hello_elf_start,
-            image_size, &program
+            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, &program
         )) {
         console_write(ctx->con, "failed to load user program\n");
         return;
