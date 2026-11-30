@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define ELF_PT_LOAD 1u
+
 struct elf64_header {
     uint8_t ident[16];
     uint16_t type;
@@ -41,9 +43,15 @@ _Static_assert(
 
 bool elf64_read_header(const void *image, size_t image_size, struct elf64_header *out);
 
+// pass the unmodified header that elf64_read_header validated for the image
 bool elf64_read_program_header(
     const void *image, const struct elf64_header *header, size_t index,
     struct elf64_program_header *out
+);
+
+bool elf64_get_load_segment_data(
+    const void *image, size_t image_size, const struct elf64_program_header *segment,
+    const uint8_t **out
 );
 
 #endif

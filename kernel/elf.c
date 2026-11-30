@@ -2,6 +2,19 @@
 
 #include "elf.h"
 
+#define EI_CLASS 4u
+#define EI_DATA 5u
+#define EI_VERSION 6u
+
+#define ELFCLASS64 2u
+#define ELFDATA2LSB 1u
+#define EV_CURRENT 1u
+#define ET_EXEC 2u
+#define EM_X86_64 62u
+#define PN_XNUM 0xffffu
+
+static const uint8_t elf_magic[] = {0x7f, 'E', 'L', 'F'};
+
 bool elf64_read_header(const void *image, size_t image_size, struct elf64_header *out) {
     if (image == NULL || image_size < sizeof(struct elf64_header)) {
         return false;
@@ -10,23 +23,21 @@ bool elf64_read_header(const void *image, size_t image_size, struct elf64_header
     struct elf64_header header;
     memcpy(&header, image, sizeof(header));
 
-    if (header.ident[0] != 0x7f || header.ident[1] != 'E' || header.ident[2] != 'L' ||
-        header.ident[3] != 'F') {
+    if (memcmp(header.ident, elf_magic, sizeof(elf_magic)) != 0) {
         return false;
     }
-    // 64-bit, little-endian, version 1
-    if (header.ident[4] != 2 || header.ident[5] != 1 || header.ident[6] != 1) {
+    if (header.ident[EI_CLASS] != ELFCLASS64 || header.ident[EI_DATA] != ELFDATA2LSB ||
+        header.ident[EI_VERSION] != EV_CURRENT) {
         return false;
     }
-    // executable, x86-64, version 1
-    if (header.type != 2 || header.machine != 62 || header.version != 1) {
+    if (header.type != ET_EXEC || header.machine != EM_X86_64 || header.version != EV_CURRENT) {
         return false;
     }
     if (header.ehsize != sizeof(struct elf64_header) ||
         header.phentsize != sizeof(struct elf64_program_header)) {
         return false;
     }
-    if (header.phnum == 0 || header.phnum == 0xffff) {
+    if (header.phnum == 0 || header.phnum == PN_XNUM) {
         return false;
     }
 
@@ -50,5 +61,26 @@ bool elf64_read_program_header(
     size_t offset = header->phoff + index * header->phentsize;
     memcpy(out, (const uint8_t *)image + offset, sizeof(*out));
 
+    return true;
+}
+
+bool elf64_get_load_segment_data(
+    const void *image, size_t image_size, const struct elf64_program_header *segment,
+    const uint8_t **out
+) {
+    if (segment->type != ELF_PT_LOAD || segment->filesz > segment->memsz) {
+        return false;
+    }
+
+    if (segment->filesz == 0) {
+        *out = NULL;
+        return true;
+    }
+
+    if (segment->offset > image_size || segment->filesz > image_size - segment->offset) {
+        return false;
+    }
+
+    *out = (const uint8_t *)image + segment->offset;
     return true;
 }
