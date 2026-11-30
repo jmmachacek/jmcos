@@ -4,6 +4,11 @@
 #include "keyboard.h"
 #include "pit.h"
 #include "shell.h"
+#include "syscall.h"
+#include "user.h"
+
+extern const uint8_t _binary_build_user_hello_bin_start[];
+extern const uint8_t _binary_build_user_hello_bin_end[];
 
 struct shell_context {
     struct console *con;
@@ -17,6 +22,7 @@ struct shell_command {
 };
 
 static void cmd_help(struct shell_context *ctx, const char *args);
+static void cmd_run(struct shell_context *ctx, const char *args);
 static void cmd_clear(struct shell_context *ctx, const char *args);
 static void cmd_echo(struct shell_context *ctx, const char *args);
 static void cmd_uptime(struct shell_context *ctx, const char *args);
@@ -24,6 +30,7 @@ static void cmd_mem(struct shell_context *ctx, const char *args);
 
 static const struct shell_command commands[] = {
     {"help", "print this help message", cmd_help},
+    {"run", "run a user program", cmd_run},
     {"clear", "clear the console", cmd_clear},
     {"echo", "print the given arguments", cmd_echo},
     {"uptime", "show time since kernel startup", cmd_uptime},
@@ -53,6 +60,31 @@ static void cmd_help(struct shell_context *ctx, const char *args) {
         const char *spaces = padding + strlen(command->name);
         console_writef(ctx->con, "%s%s%s\n", command->name, spaces, command->description);
     }
+}
+
+static void cmd_run(struct shell_context *ctx, const char *args) {
+    if (strcmp(args, "hello") != 0) {
+        console_write(ctx->con, "unknown user program\n");
+        return;
+    }
+
+    struct user_program program;
+    size_t image_size =
+        (uintptr_t)_binary_build_user_hello_bin_end - (uintptr_t)_binary_build_user_hello_bin_start;
+    if (!user_program_create(
+            ctx->heap->allocator, ctx->heap->pml4_physical, _binary_build_user_hello_bin_start,
+            image_size, &program
+        )) {
+        console_write(ctx->con, "failed to load user program\n");
+        return;
+    }
+
+    syscall_set_context(ctx->con, ctx->heap->allocator, &program);
+    uint64_t status = user_enter(&program);
+    syscall_set_context(NULL, NULL, NULL);
+    address_space_destroy(ctx->heap->allocator, program.pml4_physical);
+
+    console_writef(ctx->con, "user program exited with status %lu\n", status);
 }
 
 static void cmd_clear(struct shell_context *ctx, const char *args) {
