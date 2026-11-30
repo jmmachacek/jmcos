@@ -41,4 +41,9 @@ _Static_assert(
 
 bool elf64_read_header(const void *image, size_t image_size, struct elf64_header *out);
 
+bool elf64_read_program_header(
+    const void *image, const struct elf64_header *header, size_t index,
+    struct elf64_program_header *out
+);
+
 #endif
