@@ -7,8 +7,8 @@
 #include "syscall.h"
 #include "user.h"
 
-extern const uint8_t _binary_build_user_hello_bin_start[];
-extern const uint8_t _binary_build_user_hello_bin_end[];
+extern const uint8_t _binary_build_user_hello_elf_start[];
+extern const uint8_t _binary_build_user_hello_elf_end[];
 
 struct shell_context {
     struct console *con;
@@ -70,9 +70,9 @@ static void cmd_run(struct shell_context *ctx, const char *args) {
 
     struct user_program program;
     size_t image_size =
-        (uintptr_t)_binary_build_user_hello_bin_end - (uintptr_t)_binary_build_user_hello_bin_start;
+        (uintptr_t)_binary_build_user_hello_elf_end - (uintptr_t)_binary_build_user_hello_elf_start;
     if (!user_program_create(
-            ctx->heap->allocator, ctx->heap->pml4_physical, _binary_build_user_hello_bin_start,
+            ctx->heap->allocator, ctx->heap->pml4_physical, _binary_build_user_hello_elf_start,
             image_size, &program
         )) {
         console_write(ctx->con, "failed to load user program\n");

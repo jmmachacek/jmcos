@@ -3,7 +3,6 @@
 # compile for the PC we will emulate, not for the Mac running make
 TARGET_CC := x86_64-elf-gcc
 TARGET_LD := x86_64-elf-ld
-TARGET_OBJCOPY := x86_64-elf-objcopy
 KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone \
 	-fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
 override TARGET_CPPFLAGS += -Iinclude -MMD -MP
@@ -13,7 +12,7 @@ KERNEL_SOURCES := $(sort $(shell find kernel -type f \( -name '*.c' -o -name '*.
 USER_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.S))
 USER_IMAGES := $(patsubst build/user/%.S.o,build/user/images/%.o,$(USER_OBJECTS))
 KERNEL_OBJECTS := $(patsubst kernel/%,build/kernel/%.o,$(KERNEL_SOURCES)) $(USER_IMAGES)
-KERNEL_CONFIG := $(KERNEL_COMPILE) $(TARGET_LD) $(TARGET_OBJCOPY) $(KERNEL_OBJECTS)
+KERNEL_CONFIG := $(KERNEL_COMPILE) $(TARGET_LD) $(KERNEL_OBJECTS)
 ISO := build/jmcos.iso
 
 shell_quote = '$(subst ','"'"',$(1))'
@@ -38,7 +37,6 @@ check-tools:
 	@command -v $(TARGET_CC)
 	@$(TARGET_CC) -dumpmachine
 	@command -v $(TARGET_LD)
-	@command -v $(TARGET_OBJCOPY)
 	@command -v $(HOST_CC)
 	@command -v curl
 	@command -v tar
@@ -74,10 +72,7 @@ $(USER_OBJECTS): build/user/%.S.o: user/%.S Makefile build/kernel.config
 $(USER_OBJECTS:.S.o=.elf): build/user/%.elf: build/user/%.S.o Makefile
 	$(TARGET_LD) -Ttext=0x400000 -e _start -o $@ $<
 
-$(USER_OBJECTS:.S.o=.bin): build/user/%.bin: build/user/%.elf Makefile
-	$(TARGET_OBJCOPY) -O binary -j .text $< $@
-
-$(USER_IMAGES): build/user/images/%.o: build/user/%.bin Makefile build/kernel.config
+$(USER_IMAGES): build/user/images/%.o: build/user/%.elf Makefile build/kernel.config
 	@mkdir -p $(@D)
 	$(TARGET_LD) -r -b binary -o $@ $<
 
