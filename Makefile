@@ -3,17 +3,24 @@
 # compile for the PC we will emulate, not for the Mac running make
 TARGET_CC := x86_64-elf-gcc
 TARGET_LD := x86_64-elf-ld
-KERNEL_CFLAGS := -std=c11 -ffreestanding -mcmodel=kernel -mgeneral-regs-only -mno-red-zone \
-	-fno-stack-protector -fno-pie -Wall -Wextra -Werror -g
+COMMON_CFLAGS := -std=c11 -ffreestanding -mgeneral-regs-only -fno-stack-protector -fno-pie \
+	-Wall -Wextra -Werror
+KERNEL_CFLAGS := $(COMMON_CFLAGS) -mcmodel=kernel -mno-red-zone -g
+USER_CFLAGS := $(COMMON_CFLAGS)
 override TARGET_CPPFLAGS += -Iinclude -MMD -MP
 override KERNEL_CFLAGS += -Ikernel/std $(EXTRA_CFLAGS) $(TARGET_CPPFLAGS)
 KERNEL_COMPILE := $(TARGET_CC) $(KERNEL_CFLAGS)
 KERNEL_SOURCES := $(sort $(shell find kernel -type f \( -name '*.c' -o -name '*.S' \)))
-USER_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.S))
-USER_IMAGES := $(patsubst build/user/%.S.o,build/user/images/%.o,$(USER_OBJECTS))
+USER_ASM_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.S))
+USER_C_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.c))
+USER_START := build/user/runtime/start.S.o
+USER_OBJECTS := $(USER_ASM_OBJECTS) $(USER_C_OBJECTS) $(USER_START)
+USER_ELFS := $(USER_ASM_OBJECTS:.S.o=.elf) $(USER_C_OBJECTS:.c.o=.elf)
+USER_IMAGES := $(patsubst build/user/%.elf,build/user/images/%.o,$(USER_ELFS))
 KERNEL_OBJECTS := $(patsubst kernel/%,build/kernel/%.o,$(KERNEL_SOURCES)) $(USER_IMAGES)
-KERNEL_CONFIG := $(KERNEL_COMPILE) $(TARGET_LD) $(KERNEL_OBJECTS)
+KERNEL_CONFIG := $(KERNEL_COMPILE) $(USER_CFLAGS) $(TARGET_LD) $(KERNEL_OBJECTS) $(USER_OBJECTS)
 ISO := build/jmcos.iso
+CONFIG_OUTPUTS := $(KERNEL_OBJECTS) $(USER_OBJECTS) $(USER_ELFS) build/kernel.elf $(ISO)
 
 shell_quote = '$(subst ','"'"',$(1))'
 config_changed = $(shell printf '%s\n' $(call shell_quote,$(1)) | cmp -s - $(2) || printf changed)
@@ -44,14 +51,14 @@ check-tools:
 	@command -v qemu-system-x86_64
 
 format:
-	find kernel include -type f \( -name '*.c' -o -name '*.h' \) ! -path 'kernel/limine.h' \
+	find kernel include user -type f \( -name '*.c' -o -name '*.h' \) ! -path 'kernel/limine.h' \
 		-exec clang-format -i {} +
 
 kernel: build/kernel.elf
 
 build/kernel.config: | build
 	@printf '%s\n' $(call shell_quote,$(KERNEL_CONFIG)) > $@.tmp
-	@rm -f $(KERNEL_OBJECTS) build/kernel.elf $(ISO)
+	@rm -f $(CONFIG_OUTPUTS)
 	@mv $@.tmp $@
 
 build/kernel/%.c.o: kernel/%.c Makefile build/kernel.config
@@ -65,12 +72,19 @@ build/kernel/%.S.o: kernel/%.S Makefile build/kernel.config
 build/kernel.elf: $(KERNEL_OBJECTS) kernel/linker.ld Makefile
 	$(TARGET_LD) -z noexecstack -T kernel/linker.ld -o $@ $(KERNEL_OBJECTS)
 
-$(USER_OBJECTS): build/user/%.S.o: user/%.S Makefile build/kernel.config
+$(USER_ASM_OBJECTS) $(USER_START): build/user/%.S.o: user/%.S Makefile build/kernel.config
 	@mkdir -p $(@D)
 	$(TARGET_CC) $(TARGET_CPPFLAGS) -c $< -o $@
 
-$(USER_OBJECTS:.S.o=.elf): build/user/%.elf: build/user/%.S.o Makefile
-	$(TARGET_LD) -Ttext=0x400000 -e _start -o $@ $<
+$(USER_C_OBJECTS): build/user/%.c.o: user/%.c Makefile build/kernel.config
+	@mkdir -p $(@D)
+	$(TARGET_CC) $(USER_CFLAGS) $(TARGET_CPPFLAGS) -c $< -o $@
+
+$(USER_ASM_OBJECTS:.S.o=.elf): build/user/%.elf: build/user/%.S.o
+$(USER_C_OBJECTS:.c.o=.elf): build/user/%.elf: $(USER_START) build/user/%.c.o
+
+$(USER_ELFS): Makefile
+	$(TARGET_LD) -z noexecstack -Ttext=0x400000 -e _start -o $@ $(filter %.o,$^)
 
 $(USER_IMAGES): build/user/images/%.o: build/user/%.elf Makefile build/kernel.config
 	@mkdir -p $(@D)
@@ -114,7 +128,7 @@ clean:
 	rm -rf build
 
 ifneq ($(call config_changed,$(KERNEL_CONFIG),build/kernel.config),)
-build/kernel.config $(KERNEL_OBJECTS) build/kernel.elf $(ISO): FORCE
+build/kernel.config $(CONFIG_OUTPUTS): FORCE
 endif
 
 FORCE:
