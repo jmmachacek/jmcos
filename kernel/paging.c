@@ -56,12 +56,11 @@ bool map_page(
     uint64_t frame_physical, uint64_t flags
 ) {
     // user mappings must be in the lower canonical half of the address space
-    if ((flags & PAGE_USER) && (virtual_address >= 0x0000800000000000ULL)) {
+    if ((flags & PAGE_USER) && (virtual_address >= USER_ADDRESS_LIMIT)) {
         return false;
     }
 
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
-    uint64_t physical = pml4_physical;
 
     // walk PML4 -> PDPT -> PD -> PT
     for (uint64_t s = 39ULL; s >= 21ULL; s -= 9ULL) {
@@ -81,7 +80,7 @@ bool map_page(
         }
 
         // ensure entry is not a huge page and is writable
-        if ((entry & 0x80ULL) || !(entry & PAGE_WRITABLE)) {
+        if ((entry & PAGE_HUGE) || !(entry & PAGE_WRITABLE)) {
             return false;
         }
         // ensure entry user bit matches the requested user bit
@@ -89,7 +88,7 @@ bool map_page(
             return false;
         }
 
-        physical = entry & 0x000ffffffffff000ULL;
+        uint64_t physical = entry & PAGE_ADDRESS_MASK;
         table = (uint64_t *)(physical + allocator->hhdm_offset);
     }
 
@@ -132,7 +131,7 @@ static void free_user_table(
             continue;
         }
 
-        uint64_t physical = table[i] & 0x000ffffffffff000ULL;
+        uint64_t physical = table[i] & PAGE_ADDRESS_MASK;
         if (level == 1) {
             page_free(allocator, physical);
         } else {
@@ -147,9 +146,42 @@ void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physi
     uint64_t *pml4 = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
     for (size_t i = 0; i < 256; ++i) {
         if (pml4[i] & PAGE_PRESENT) {
-            free_user_table(allocator, pml4[i] & 0x000ffffffffff000ULL, 3);
+            free_user_table(allocator, pml4[i] & PAGE_ADDRESS_MASK, 3);
         }
     }
 
     page_free(allocator, pml4_physical);
+}
+
+const uint8_t *user_address_to_kernel(
+    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address
+) {
+    if (virtual_address >= USER_ADDRESS_LIMIT) {
+        return NULL;
+    }
+
+    const uint64_t *table = (const uint64_t *)(pml4_physical + allocator->hhdm_offset);
+    const uint64_t flags = PAGE_PRESENT | PAGE_USER;
+
+    // walk PML4 -> PDPT -> PD -> PT
+    for (uint64_t s = 39ULL; s >= 21ULL; s -= 9ULL) {
+        uint64_t entry = table[(virtual_address >> s) & 0x1ffULL];
+
+        if ((entry & flags) != flags || (entry & PAGE_HUGE)) {
+            return NULL;
+        }
+
+        uint64_t physical = entry & PAGE_ADDRESS_MASK;
+        table = (const uint64_t *)(physical + allocator->hhdm_offset);
+    }
+
+    uint64_t entry = table[(virtual_address >> 12) & 0x1ffULL];
+    if ((entry & flags) != flags) {
+        return NULL;
+    }
+
+    uint64_t physical = entry & PAGE_ADDRESS_MASK;
+    uint64_t offset = virtual_address & (PAGE_SIZE - 1);
+
+    return (const uint8_t *)(physical + offset + allocator->hhdm_offset);
 }

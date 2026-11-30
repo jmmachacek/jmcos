@@ -1,5 +1,7 @@
 #include <stdint.h>
 
+#include "gdt.h"
+
 static uint64_t gdt[7] = {
     0x0000000000000000ULL, // null
     0x00af9a000000ffffULL, // kernel code

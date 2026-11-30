@@ -5,11 +5,14 @@
 #include "graphics.h"
 #include "heap.h"
 #include "idt.h"
+#include "io.h"
 #include "keyboard.h"
 #include "limine.h"
+#include "paging.h"
 #include "pic.h"
 #include "pit.h"
 #include "shell.h"
+#include "syscall.h"
 
 // clang-format off
 __attribute__((used, section(".limine_requests_start"), aligned(8)))
@@ -41,7 +44,7 @@ static volatile uint64_t end_marker[] = LIMINE_REQUESTS_END_MARKER;
 // clang-format on
 
 static void debug_putc(uint8_t byte) {
-    __asm__ volatile("outb %0, $0xe9" : : "a"(byte));
+    outb(0xe9, byte);
 }
 
 static void debug_write(const char *str) {
@@ -50,18 +53,20 @@ static void debug_write(const char *str) {
     }
 }
 
-void debug_write_hex64(uint64_t value) {
+static void debug_write_hex64(uint64_t value) {
     debug_putc('0');
     debug_putc('x');
 
-    static const char digits[20] = "0123456789abcdef";
+    static const char digits[] = "0123456789abcdef";
     for (uint64_t shift = 64; shift > 0; shift -= 4) {
         debug_putc(digits[(value >> (shift - 4)) & 0xfULL]);
     }
 }
 
-static void loop(void) {
+static _Noreturn void halt(void) {
+    __asm__ volatile("cli" : : : "memory");
     for (;;) {
+        __asm__ volatile("hlt");
     }
 }
 
@@ -78,7 +83,7 @@ static __attribute__((interrupt)) void invalid_opcode_handler(struct interrupt_f
     debug_write_hex64(frame->rip);
     debug_putc('\n');
 
-    loop();
+    halt();
 }
 
 static __attribute__((interrupt)) void general_protection_handler(
@@ -90,7 +95,7 @@ static __attribute__((interrupt)) void general_protection_handler(
     debug_write_hex64(frame->rip);
     debug_putc('\n');
 
-    loop();
+    halt();
 }
 
 static __attribute__((interrupt)) void page_fault_handler(
@@ -107,7 +112,7 @@ static __attribute__((interrupt)) void page_fault_handler(
     debug_write_hex64(frame->rip);
     debug_putc('\n');
 
-    loop();
+    halt();
 }
 
 static __attribute__((interrupt)) void timer_handler(struct interrupt_frame *frame) {
@@ -125,7 +130,7 @@ static __attribute__((interrupt)) void keyboard_handler(struct interrupt_frame *
 void kernel_main(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         debug_write("fatal: base revision not supported by bootloader\n");
-        loop();
+        halt();
     }
 
     __asm__ volatile("cli" : : : "memory");
@@ -133,11 +138,12 @@ void kernel_main(void) {
 
     uint64_t code_selector;
     __asm__ volatile("mov %%cs, %0" : "=r"(code_selector));
-    idt_set_interrupt_gate(6, (uintptr_t)invalid_opcode_handler, code_selector);
-    idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector);
-    idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector);
-    idt_set_interrupt_gate(0x20, (uintptr_t)timer_handler, code_selector);
-    idt_set_interrupt_gate(0x21, (uintptr_t)keyboard_handler, code_selector);
+    idt_set_interrupt_gate(6, (uintptr_t)invalid_opcode_handler, code_selector, 0);
+    idt_set_interrupt_gate(13, (uintptr_t)general_protection_handler, code_selector, 0);
+    idt_set_interrupt_gate(14, (uintptr_t)page_fault_handler, code_selector, 0);
+    idt_set_interrupt_gate(0x20, (uintptr_t)timer_handler, code_selector, 0);
+    idt_set_interrupt_gate(0x21, (uintptr_t)keyboard_handler, code_selector, 0);
+    idt_set_interrupt_gate(0x80, (uintptr_t)syscall_entry, code_selector, 3);
     idt_load();
 
     pic_init();
@@ -149,7 +155,7 @@ void kernel_main(void) {
     if (framebuffer_request.response == NULL ||
         framebuffer_request.response->framebuffer_count == 0) {
         debug_write("fatal: framebuffer request failed\n");
-        loop();
+        halt();
     }
 
     struct limine_framebuffer *fb = framebuffer_request.response->framebuffers[0];
@@ -158,7 +164,7 @@ void kernel_main(void) {
             fb->green_mask_shift <= 24 && fb->blue_mask_shift <= 24 &&
             fb->pitch % sizeof(uint32_t) == 0)) {
         debug_write("fatal: framebuffer is not valid\n");
-        loop();
+        halt();
     }
 
     debug_write("success: framebuffer initialized; switching to console output\n");
@@ -174,12 +180,12 @@ void kernel_main(void) {
 
     if (memmap_request.response == NULL || memmap_request.response->entry_count == 0) {
         console_write(&con, "fatal: memmap request failed\n");
-        loop();
+        halt();
     }
 
     if (hhdm_request.response == NULL) {
         console_write(&con, "fatal: hhdm request failed\n");
-        loop();
+        halt();
     }
 
     struct page_allocator allocator = {
@@ -190,14 +196,14 @@ void kernel_main(void) {
     struct kernel_heap heap;
     uint64_t pml4_physical;
     __asm__ volatile("mov %%cr3, %0" : "=r"(pml4_physical));
-    pml4_physical &= 0x000ffffffffff000ULL;
+    pml4_physical &= PAGE_ADDRESS_MASK;
     if (!heap_init(&heap, &allocator, pml4_physical)) {
         console_write(&con, "fatal: failed to initialize kernel heap\n");
-        loop();
+        halt();
     }
 
     shell_run(&con, &heap);
 
     console_write(&con, "fatal: failed to allocate memory for shell input buffer\n");
-    loop();
+    halt();
 }

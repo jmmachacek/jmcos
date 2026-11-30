@@ -52,6 +52,10 @@ void console_putc(struct console *con, char c) {
         return;
     }
 
+    if ((unsigned char)c >= 128) {
+        c = '?';
+    }
+
     uint64_t x = con->col * cell_width;
     uint64_t y = con->row * cell_height;
     fill_rect(con->fb, x, y, cell_width, cell_height, con->bg_color);
@@ -65,7 +69,7 @@ void console_write(struct console *con, const char *text) {
     }
 }
 
-void console_write_u64(struct console *con, uint64_t value) {
+static void console_write_u64(struct console *con, uint64_t value) {
     if (value == 0) {
         console_putc(con, '0');
         return;
@@ -81,16 +85,6 @@ void console_write_u64(struct console *con, uint64_t value) {
 
     while (i > 0) {
         console_putc(con, buf[--i]);
-    }
-}
-
-void console_write_hex64(struct console *con, uint64_t value) {
-    console_putc(con, '0');
-    console_putc(con, 'x');
-
-    static const char digits[20] = "0123456789abcdef";
-    for (uint64_t shift = 64; shift > 0; shift -= 4) {
-        console_putc(con, digits[(value >> (shift - 4)) & 0xfULL]);
     }
 }
 

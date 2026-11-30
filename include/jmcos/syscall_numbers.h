@@ -1,0 +1,7 @@
+#ifndef JMCOS_SYSCALL_NUMBERS_H
+#define JMCOS_SYSCALL_NUMBERS_H
+
+#define SYSCALL_WRITE 1
+#define SYSCALL_EXIT 2
+
+#endif

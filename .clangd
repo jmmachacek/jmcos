@@ -4,6 +4,7 @@ CompileFlags:
         - --target=x86_64-unknown-none-elf
         - -Istd
         - -I.
+        - -I../include
         - -std=c11
         - -ffreestanding
         - -mcmodel=kernel

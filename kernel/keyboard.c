@@ -1,7 +1,15 @@
 #include "keyboard.h"
 #include "io.h"
 
-static volatile uint8_t queue[64];
+#define QUEUE_CAPACITY 64u
+
+_Static_assert(
+    QUEUE_CAPACITY > 1u && (QUEUE_CAPACITY & (QUEUE_CAPACITY - 1u)) == 0,
+    "queue capacity must be a power of two greater than one"
+);
+_Static_assert(QUEUE_CAPACITY <= UINT8_MAX + 1u, "queue indices must fit in uint8_t");
+
+static volatile uint8_t queue[QUEUE_CAPACITY];
 static volatile uint8_t head = 0;
 static volatile uint8_t tail = 0;
 
@@ -89,7 +97,7 @@ void keyboard_on_irq(void) {
     }
 
     uint8_t scancode = inb(0x60);
-    uint8_t next_head = (head + 1u) & 63u;
+    uint8_t next_head = (head + 1u) & (QUEUE_CAPACITY - 1u);
     if (next_head == tail) {
         return;
     }
@@ -98,13 +106,13 @@ void keyboard_on_irq(void) {
     head = next_head;
 }
 
-bool keyboard_read_scancode(uint8_t *out) {
+static bool keyboard_read_scancode(uint8_t *out) {
     if (head == tail) {
         return false;
     }
 
     *out = queue[tail];
-    tail = (tail + 1u) & 63u;
+    tail = (tail + 1u) & (QUEUE_CAPACITY - 1u);
     return true;
 }
 

@@ -3,7 +3,7 @@
 #include "io.h"
 #include "pic.h"
 
-void pic_init() {
+void pic_init(void) {
     // to master PIC
     outb(0x20, 0x11);
     outb(0x21, 0x20);
@@ -21,12 +21,12 @@ void pic_init() {
     outb(0xA1, 0xFF);
 }
 
-void pic_eoi_master() {
+void pic_eoi_master(void) {
     // send EOI to master PIC to acknowledge the interrupt
     outb(0x20, 0x20);
 }
 
-void pic_use_legacy_routing() {
+void pic_use_legacy_routing(void) {
     uint32_t low;
     uint32_t high;
     __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(0x1Bu));

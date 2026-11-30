@@ -30,9 +30,10 @@ static const struct shell_command commands[] = {
     {"mem", "show kernel heap usage", cmd_mem},
 };
 
+static const size_t n_commands = sizeof(commands) / sizeof(commands[0]);
+
 static void cmd_help(struct shell_context *ctx, const char *args) {
     (void)args;
-    size_t n_commands = sizeof(commands) / sizeof(commands[0]);
 
     size_t max_name_len = 0;
     for (size_t i = 0; i < n_commands; ++i) {
@@ -100,7 +101,6 @@ static void shell_run_command(struct shell_context *ctx, char *line) {
         }
     }
 
-    size_t n_commands = sizeof(commands) / sizeof(commands[0]);
     for (size_t i = 0; i < n_commands; ++i) {
         if (strcmp(name, commands[i].name) == 0) {
             commands[i].run(ctx, args);

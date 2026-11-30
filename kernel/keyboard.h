@@ -6,8 +6,6 @@
 
 void keyboard_on_irq(void);
 
-bool keyboard_read_scancode(uint8_t *out);
-
 enum keyboard_key {
     KEY_LEFT = 0x100,
     KEY_RIGHT,

@@ -1,21 +1,23 @@
 #include "heap.h"
 #include "paging.h"
 
+#define HEAP_BASE 0xffffff0000000000ULL
+#define HEAP_SIZE (16ULL * 1024 * 1024) // 16 MiB
+
 bool heap_init(struct kernel_heap *heap, struct page_allocator *allocator, uint64_t pml4_physical) {
     uint64_t *table = (uint64_t *)(pml4_physical + allocator->hhdm_offset);
-    // PML4 is already mapped
-    if (table[510] & 1ULL) {
+    uint64_t pml4_index = (HEAP_BASE >> 39) & 0x1ffULL;
+    if (table[pml4_index] & PAGE_PRESENT) {
         return false;
     }
 
     heap->allocator = allocator;
     heap->pml4_physical = pml4_physical;
 
-    // 16 MiB heap at 0xffffff0000000000
-    heap->base = 0xffffff0000000000ULL;
+    heap->base = HEAP_BASE;
     heap->next = heap->base;
     heap->mapped_end = heap->base;
-    heap->limit = heap->base + (1 << 24);
+    heap->limit = heap->base + HEAP_SIZE;
 
     return true;
 }

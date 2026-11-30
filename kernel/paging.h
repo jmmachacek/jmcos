@@ -6,11 +6,15 @@
 
 #include "limine.h"
 
-#define PAGE_SIZE 4096u
+#define PAGE_SIZE 4096ULL
+
+#define PAGE_ADDRESS_MASK 0x000ffffffffff000ULL
+#define USER_ADDRESS_LIMIT 0x0000800000000000ULL
 
 #define PAGE_PRESENT (1ULL << 0)
 #define PAGE_WRITABLE (1ULL << 1)
 #define PAGE_USER (1ULL << 2)
+#define PAGE_HUGE (1ULL << 7)
 
 struct free_page;
 
@@ -39,5 +43,9 @@ bool address_space_create(
 );
 
 void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physical);
+
+const uint8_t *user_address_to_kernel(
+    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address
+);
 
 #endif

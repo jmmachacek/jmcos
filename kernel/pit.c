@@ -1,7 +1,7 @@
 #include "pit.h"
 #include "io.h"
 
-void pit_init() {
+void pit_init(void) {
     // select channel 0 in periodic mode
     outb(0x43, 0x34);
 
