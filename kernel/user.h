@@ -5,7 +5,6 @@
 
 #include "paging.h"
 
-#define USER_CODE_BASE 0x400000ULL
 #define USER_STACK_TOP 0x800000ULL
 
 struct user_program {

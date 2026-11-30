@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "elf.h"
 #include "paging.h"
 #include "user.h"
 
@@ -78,7 +79,8 @@ bool user_program_create(
     struct page_allocator *allocator, uint64_t kernel_pml4_physical, const void *image,
     size_t image_size, struct user_program *out
 ) {
-    if (image == NULL || image_size == 0) {
+    struct elf64_header header;
+    if (!elf64_read_header(image, image_size, &header)) {
         return false;
     }
 
@@ -87,10 +89,42 @@ bool user_program_create(
         return false;
     }
 
-    // code segment
-    if (!map_user_segment(
-            allocator, pml4_physical, USER_CODE_BASE, PAGE_USER, image, image_size, image_size
-        )) {
+    bool entry_found = false;
+    for (size_t i = 0; i < header.phnum; ++i) {
+        struct elf64_program_header segment;
+        if (!elf64_read_program_header(image, &header, i, &segment)) {
+            address_space_destroy(allocator, pml4_physical);
+            return false;
+        }
+        if (segment.type != ELF_PT_LOAD) {
+            continue;
+        }
+
+        const uint8_t *source;
+        if (!elf64_get_load_segment_data(image, image_size, &segment, &source)) {
+            address_space_destroy(allocator, pml4_physical);
+            return false;
+        }
+
+        uint64_t flags = PAGE_USER;
+        if (segment.flags & ELF_PF_W) {
+            flags |= PAGE_WRITABLE;
+        }
+
+        if (!map_user_segment(
+                allocator, pml4_physical, segment.vaddr, flags, source, segment.filesz,
+                segment.memsz
+            )) {
+            address_space_destroy(allocator, pml4_physical);
+            return false;
+        }
+
+        if ((segment.flags & ELF_PF_X) && header.entry >= segment.vaddr &&
+            header.entry - segment.vaddr < segment.memsz) {
+            entry_found = true;
+        }
+    }
+    if (!entry_found) {
         address_space_destroy(allocator, pml4_physical);
         return false;
     }
@@ -105,7 +139,7 @@ bool user_program_create(
     }
 
     out->pml4_physical = pml4_physical;
-    out->entry = USER_CODE_BASE;     // entry point
+    out->entry = header.entry;       // entry point
     out->stack_top = USER_STACK_TOP; // stack pointer
     return true;
 }

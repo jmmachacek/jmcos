@@ -7,6 +7,9 @@
 
 #define ELF_PT_LOAD 1u
 
+#define ELF_PF_X 1u
+#define ELF_PF_W 2u
+
 struct elf64_header {
     uint8_t ident[16];
     uint16_t type;
