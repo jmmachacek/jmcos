@@ -1,4 +1,4 @@
-#include <jmcos/syscall_numbers.h>
+#include <sys/syscall.h>
 
 .section .text
 .global _start

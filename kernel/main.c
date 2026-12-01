@@ -1,6 +1,6 @@
 #include <stddef.h>
 
-#include <jmcos/syscall_numbers.h>
+#include <sys/syscall.h>
 
 #include "console.h"
 #include "cpu.h"

@@ -1,6 +1,7 @@
 #include <stddef.h>
 
-#include <jmcos/syscall_numbers.h>
+#include <sys/errno.h>
+#include <sys/syscall.h>
 
 #include "paging.h"
 #include "syscall.h"
@@ -40,13 +41,17 @@ void syscall_set_context(
     current_program = program;
 }
 
-static uint64_t syscall_write(uint64_t address, uint64_t length) {
+static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
+    if (fd != 1 && fd != 2) {
+        return -EBADF;
+    }
+
     if (length == 0) {
         return 0;
     }
 
     if (address >= USER_ADDRESS_LIMIT || length > USER_ADDRESS_LIMIT - address) {
-        return UINT64_MAX;
+        return -EFAULT;
     }
 
     uint64_t end = address + length;
@@ -54,7 +59,7 @@ static uint64_t syscall_write(uint64_t address, uint64_t length) {
     for (; page < end; page += PAGE_SIZE) {
         if (user_address_to_kernel(current_allocator, current_program->pml4_physical, page) ==
             NULL) {
-            return UINT64_MAX;
+            return -EFAULT;
         }
     }
 
@@ -80,13 +85,13 @@ static uint64_t syscall_write(uint64_t address, uint64_t length) {
 void syscall_dispatch(struct syscall_frame *frame) {
     if ((frame->cs & 3) != 3 || (current_console == NULL) || (current_allocator == NULL) ||
         (current_program == NULL)) {
-        frame->rax = UINT64_MAX;
+        frame->rax = -EPERM;
         return;
     }
 
     switch (frame->rax) {
     case SYSCALL_WRITE: {
-        frame->rax = syscall_write(frame->rdi, frame->rsi);
+        frame->rax = syscall_write(frame->rdi, frame->rsi, frame->rdx);
         break;
     }
     case SYSCALL_EXIT: {
@@ -94,7 +99,7 @@ void syscall_dispatch(struct syscall_frame *frame) {
     }
     // unsupported syscall
     default: {
-        frame->rax = UINT64_MAX;
+        frame->rax = -ENOSYS;
         break;
     }
     }

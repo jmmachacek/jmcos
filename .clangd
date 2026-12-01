@@ -18,7 +18,12 @@ CompileFlags:
         - -g
 ---
 If:
-    PathMatch: 'kernel/.*\.h'
+    PathMatch: '.*\.h'
 CompileFlags:
     Remove: [-x]
     Add: [-xc-header]
+---
+If:
+    PathMatch: 'user/runtime/.*'
+CompileFlags:
+    Add: [-I../../include]
