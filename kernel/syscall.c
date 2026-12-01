@@ -57,15 +57,17 @@ static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
     uint64_t end = address + length;
     uint64_t page = address & ~(PAGE_SIZE - 1);
     for (; page < end; page += PAGE_SIZE) {
-        if (user_address_to_kernel(current_allocator, current_program->pml4_physical, page) ==
-            NULL) {
+        if (user_address_to_kernel(
+                current_allocator, current_program->pml4_physical, page, false
+            ) == NULL) {
             return -EFAULT;
         }
     }
 
     while (address < end) {
-        const uint8_t *bytes =
-            user_address_to_kernel(current_allocator, current_program->pml4_physical, address);
+        const uint8_t *bytes = user_address_to_kernel(
+            current_allocator, current_program->pml4_physical, address, false
+        );
 
         uint64_t count = PAGE_SIZE - (address % PAGE_SIZE);
         if (count > end - address) {

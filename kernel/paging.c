@@ -153,15 +153,16 @@ void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physi
     page_free(allocator, pml4_physical);
 }
 
-const uint8_t *user_address_to_kernel(
-    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address
+uint8_t *user_address_to_kernel(
+    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
+    bool writable
 ) {
     if (virtual_address >= USER_ADDRESS_LIMIT) {
         return NULL;
     }
 
     const uint64_t *table = (const uint64_t *)(pml4_physical + allocator->hhdm_offset);
-    const uint64_t flags = PAGE_PRESENT | PAGE_USER;
+    const uint64_t flags = PAGE_PRESENT | PAGE_USER | (writable ? PAGE_WRITABLE : 0);
 
     // walk PML4 -> PDPT -> PD -> PT
     for (uint64_t s = 39ULL; s >= 21ULL; s -= 9ULL) {
@@ -183,5 +184,5 @@ const uint8_t *user_address_to_kernel(
     uint64_t physical = entry & PAGE_ADDRESS_MASK;
     uint64_t offset = virtual_address & (PAGE_SIZE - 1);
 
-    return (const uint8_t *)(physical + offset + allocator->hhdm_offset);
+    return (uint8_t *)(physical + offset + allocator->hhdm_offset);
 }

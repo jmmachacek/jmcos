@@ -44,8 +44,9 @@ bool address_space_create(
 
 void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physical);
 
-const uint8_t *user_address_to_kernel(
-    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address
+uint8_t *user_address_to_kernel(
+    const struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
+    bool writable
 );
 
 #endif
