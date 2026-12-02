@@ -15,6 +15,15 @@ static inline long raw_syscall3(
     return number;
 }
 
+static inline _Noreturn void exit(int status) {
+    raw_syscall3(SYSCALL_EXIT, (unsigned int)status, 0, 0);
+    __builtin_trap();
+}
+
+static inline long read(int fd, void *buffer, size_t count) {
+    return raw_syscall3(SYSCALL_READ, (unsigned long)fd, (uintptr_t)buffer, count);
+}
+
 static inline long write(int fd, const void *buffer, size_t count) {
     return raw_syscall3(SYSCALL_WRITE, (unsigned long)fd, (uintptr_t)buffer, count);
 }

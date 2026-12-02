@@ -3,6 +3,7 @@
 #include <sys/errno.h>
 #include <sys/syscall.h>
 
+#include "keyboard.h"
 #include "paging.h"
 #include "syscall.h"
 #include "user.h"
@@ -39,6 +40,35 @@ void syscall_set_context(
     current_console = con;
     current_allocator = allocator;
     current_program = program;
+}
+
+static long syscall_read(uint64_t fd, uint64_t address, uint64_t length) {
+    if (fd != 0) {
+        return -EBADF;
+    }
+
+    if (length == 0) {
+        return 0;
+    }
+
+    uint8_t *dst =
+        user_address_to_kernel(current_allocator, current_program->pml4_physical, address, true);
+    if (dst == NULL) {
+        return -EFAULT;
+    }
+
+    for (;;) {
+        int key;
+        if (!keyboard_read_key(&key)) {
+            __asm__ volatile("sti\n\thlt\n\tcli" : : : "memory");
+            continue;
+        }
+
+        if (key >= 0 && key <= 0x7f) {
+            *dst = (uint8_t)key;
+            return 1;
+        }
+    }
 }
 
 static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
@@ -92,12 +122,16 @@ void syscall_dispatch(struct syscall_frame *frame) {
     }
 
     switch (frame->rax) {
+    case SYSCALL_EXIT: {
+        user_leave(frame->rdi);
+    }
+    case SYSCALL_READ: {
+        frame->rax = syscall_read(frame->rdi, frame->rsi, frame->rdx);
+        break;
+    }
     case SYSCALL_WRITE: {
         frame->rax = syscall_write(frame->rdi, frame->rsi, frame->rdx);
         break;
-    }
-    case SYSCALL_EXIT: {
-        user_leave(frame->rdi);
     }
     // unsupported syscall
     default: {

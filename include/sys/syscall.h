@@ -3,7 +3,8 @@
 
 #define SYSCALL_VECTOR 0x80
 
-#define SYSCALL_EXIT 1
+#define SYSCALL_EXIT 0
+#define SYSCALL_READ 1
 #define SYSCALL_WRITE 2
 
 #endif
