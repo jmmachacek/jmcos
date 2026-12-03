@@ -15,7 +15,7 @@ struct shell_context {
 struct shell_command {
     const char *name;
     const char *description;
-    void (*run)(struct shell_context *ctx, const char *args);
+    void (*run)(struct shell_context *ctx, char *args);
 };
 
 struct embedded_program {
@@ -41,12 +41,12 @@ static const struct embedded_program programs[] = {
 
 static const size_t n_programs = sizeof(programs) / sizeof(programs[0]);
 
-static void cmd_help(struct shell_context *ctx, const char *args);
-static void cmd_run(struct shell_context *ctx, const char *args);
-static void cmd_clear(struct shell_context *ctx, const char *args);
-static void cmd_echo(struct shell_context *ctx, const char *args);
-static void cmd_uptime(struct shell_context *ctx, const char *args);
-static void cmd_mem(struct shell_context *ctx, const char *args);
+static void cmd_help(struct shell_context *ctx, char *args);
+static void cmd_run(struct shell_context *ctx, char *args);
+static void cmd_clear(struct shell_context *ctx, char *args);
+static void cmd_echo(struct shell_context *ctx, char *args);
+static void cmd_uptime(struct shell_context *ctx, char *args);
+static void cmd_mem(struct shell_context *ctx, char *args);
 
 static const struct shell_command commands[] = {
     {"help", "print this help message", cmd_help},
@@ -59,7 +59,7 @@ static const struct shell_command commands[] = {
 
 static const size_t n_commands = sizeof(commands) / sizeof(commands[0]);
 
-static void cmd_help(struct shell_context *ctx, const char *args) {
+static void cmd_help(struct shell_context *ctx, char *args) {
     (void)args;
 
     size_t max_name_len = 0;
@@ -82,10 +82,42 @@ static void cmd_help(struct shell_context *ctx, const char *args) {
     }
 }
 
-static void cmd_run(struct shell_context *ctx, const char *args) {
+static void cmd_run(struct shell_context *ctx, char *args) {
+    const char *argv[64];
+    size_t argc = 0;
+
+    char *cur = args;
+    while (*cur != '\0') {
+        while (*cur == ' ') {
+            ++cur;
+        }
+        if (*cur == '\0') {
+            break;
+        }
+
+        if (argc == sizeof(argv) / sizeof(argv[0])) {
+            console_write(ctx->con, "too many arguments\n");
+            return;
+        }
+
+        argv[argc++] = cur;
+
+        while (*cur != '\0' && *cur != ' ') {
+            ++cur;
+        }
+        if (*cur == ' ') {
+            *cur++ = '\0';
+        }
+    }
+
+    if (argc == 0) {
+        console_write(ctx->con, "usage: run <program> [args...]\n");
+        return;
+    }
+
     const struct embedded_program *embedded = NULL;
     for (size_t i = 0; i < n_programs; ++i) {
-        if (strcmp(args, programs[i].name) == 0) {
+        if (strcmp(argv[0], programs[i].name) == 0) {
             embedded = &programs[i];
             break;
         }
@@ -97,9 +129,8 @@ static void cmd_run(struct shell_context *ctx, const char *args) {
 
     struct user_program program;
     size_t image_size = (uintptr_t)embedded->end - (uintptr_t)embedded->start;
-    const char *argv[] = {embedded->name};
     if (!user_program_create(
-            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, 1, argv,
+            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, argc, argv,
             &program
         )) {
         console_write(ctx->con, "failed to load user program\n");
@@ -114,22 +145,22 @@ static void cmd_run(struct shell_context *ctx, const char *args) {
     console_writef(ctx->con, "user program exited with status %lu\n", status);
 }
 
-static void cmd_clear(struct shell_context *ctx, const char *args) {
+static void cmd_clear(struct shell_context *ctx, char *args) {
     (void)args;
     console_clear(ctx->con);
 }
 
-static void cmd_echo(struct shell_context *ctx, const char *args) {
+static void cmd_echo(struct shell_context *ctx, char *args) {
     console_writef(ctx->con, "%s\n", args);
 }
 
-static void cmd_uptime(struct shell_context *ctx, const char *args) {
+static void cmd_uptime(struct shell_context *ctx, char *args) {
     (void)args;
     uint64_t seconds = pit_get_ticks() / PIT_TICKS_PER_SECOND;
     console_writef(ctx->con, "%lu s\n", seconds);
 }
 
-static void cmd_mem(struct shell_context *ctx, const char *args) {
+static void cmd_mem(struct shell_context *ctx, char *args) {
     (void)args;
     const struct kernel_heap *heap = ctx->heap;
     console_writef(
@@ -150,11 +181,12 @@ static void shell_run_command(struct shell_context *ctx, char *line) {
         return;
     }
 
-    char *separator = strchr(name, ' ');
-    const char *args = "";
-    if (separator != NULL) {
-        *separator = '\0';
-        args = separator + 1;
+    char *args = name;
+    while (*args != '\0' && *args != ' ') {
+        ++args;
+    }
+    if (*args == ' ') {
+        *args++ = '\0';
         while (*args == ' ') {
             ++args;
         }
