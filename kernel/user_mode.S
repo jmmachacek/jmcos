@@ -7,7 +7,7 @@ saved_kernel_rsp:
 .global user_enter
 user_enter:
     movq 8(%rdi), %rsi  # entry
-    movq 16(%rdi), %rdx # stack_top
+    movq 16(%rdi), %rdx # stack_pointer
     movq (%rdi), %rdi   # pml4_physical
 
     pushfq

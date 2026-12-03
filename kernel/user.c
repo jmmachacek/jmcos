@@ -7,7 +7,7 @@
 
 _Static_assert(offsetof(struct user_program, pml4_physical) == 0, "invalid pml4_physical offset");
 _Static_assert(offsetof(struct user_program, entry) == 8, "invalid entry offset");
-_Static_assert(offsetof(struct user_program, stack_top) == 16, "invalid stack_top offset");
+_Static_assert(offsetof(struct user_program, stack_pointer) == 16, "invalid stack_pointer offset");
 _Static_assert(sizeof(struct user_program) == 24, "user_program must be 24 bytes");
 
 static bool map_user_page(
@@ -75,9 +75,56 @@ static bool map_user_segment(
     return true;
 }
 
+static bool init_user_stack(
+    const struct page_allocator *allocator, uint64_t pml4_physical, size_t argc,
+    const char *const argv[], uint64_t *stack_pointer
+) {
+    uint8_t *stack = user_address_to_kernel(allocator, pml4_physical, USER_STACK_BASE, true);
+    if (stack == NULL) {
+        return false;
+    }
+
+    size_t capacity = PAGE_SIZE / 2;
+    if (argc > capacity / sizeof(uint64_t) - 5) {
+        return false;
+    }
+
+    size_t metadata_size = (argc + 5) * sizeof(uint64_t);
+    size_t strings_size = 0;
+    for (size_t i = 0; i < argc; ++i) {
+        size_t length = strlen(argv[i]) + 1;
+        if (length > capacity - metadata_size - strings_size) {
+            return false;
+        }
+        strings_size += length;
+    }
+
+    size_t strings_offset = PAGE_SIZE - strings_size;
+    size_t metadata_offset = (strings_offset - metadata_size) & ~(size_t)15;
+
+    uint64_t *metadata = (uint64_t *)(stack + metadata_offset);
+    metadata[0] = argc;
+
+    for (size_t i = 0; i < argc; ++i) {
+        size_t length = strlen(argv[i]) + 1;
+        memcpy(stack + strings_offset, argv[i], length);
+        metadata[i + 1] = USER_STACK_BASE + strings_offset;
+        strings_offset += length;
+    }
+
+    // argv terminator, envp terminator, AT_NULL pair
+    for (size_t i = 0; i < 4; ++i) {
+        metadata[argc + 1 + i] = 0;
+    }
+
+    *stack_pointer = USER_STACK_BASE + metadata_offset;
+
+    return true;
+}
+
 bool user_program_create(
     struct page_allocator *allocator, uint64_t kernel_pml4_physical, const void *image,
-    size_t image_size, struct user_program *out
+    size_t image_size, size_t argc, const char *const argv[], struct user_program *out
 ) {
     struct elf64_header header;
     if (!elf64_read_header(image, image_size, &header)) {
@@ -131,15 +178,20 @@ bool user_program_create(
 
     // stack segment
     if (!map_user_page(
-            allocator, pml4_physical, USER_STACK_TOP - PAGE_SIZE, PAGE_USER | PAGE_WRITABLE, 0,
-            NULL, 0
+            allocator, pml4_physical, USER_STACK_BASE, PAGE_USER | PAGE_WRITABLE, 0, NULL, 0
         )) {
         address_space_destroy(allocator, pml4_physical);
         return false;
     }
 
+    uint64_t stack_pointer;
+    if (!init_user_stack(allocator, pml4_physical, argc, argv, &stack_pointer)) {
+        address_space_destroy(allocator, pml4_physical);
+        return false;
+    }
+
     out->pml4_physical = pml4_physical;
-    out->entry = header.entry;       // entry point
-    out->stack_top = USER_STACK_TOP; // stack pointer
+    out->entry = header.entry;
+    out->stack_pointer = stack_pointer;
     return true;
 }

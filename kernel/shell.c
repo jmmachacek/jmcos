@@ -97,8 +97,10 @@ static void cmd_run(struct shell_context *ctx, const char *args) {
 
     struct user_program program;
     size_t image_size = (uintptr_t)embedded->end - (uintptr_t)embedded->start;
+    const char *argv[] = {embedded->name};
     if (!user_program_create(
-            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, &program
+            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, 1, argv,
+            &program
         )) {
         console_write(ctx->con, "failed to load user program\n");
         return;
