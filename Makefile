@@ -8,16 +8,20 @@ COMMON_CFLAGS := -std=c11 -ffreestanding -mgeneral-regs-only -fno-stack-protecto
 KERNEL_CFLAGS := $(COMMON_CFLAGS) -mcmodel=kernel -mno-red-zone -g
 USER_CFLAGS := $(COMMON_CFLAGS)
 override TARGET_CPPFLAGS += -Iinclude -MMD -MP
-override KERNEL_CFLAGS += -Ikernel/std $(EXTRA_CFLAGS) $(TARGET_CPPFLAGS)
+override KERNEL_CFLAGS += $(EXTRA_CFLAGS) $(TARGET_CPPFLAGS)
 KERNEL_COMPILE := $(TARGET_CC) $(KERNEL_CFLAGS)
+LIBC_SOURCES := $(wildcard libc/*.c)
+KERNEL_LIBC_OBJECTS := $(patsubst libc/%,build/libc/kernel/%.o,$(LIBC_SOURCES))
+USER_LIBC_OBJECTS := $(patsubst libc/%,build/libc/user/%.o,$(LIBC_SOURCES))
 KERNEL_SOURCES := $(sort $(shell find kernel -type f \( -name '*.c' -o -name '*.S' \)))
 USER_ASM_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.S))
 USER_C_OBJECTS := $(patsubst user/%,build/user/%.o,$(wildcard user/*.c))
 USER_START := build/user/runtime/start.S.o
-USER_OBJECTS := $(USER_ASM_OBJECTS) $(USER_C_OBJECTS) $(USER_START)
+USER_OBJECTS := $(USER_ASM_OBJECTS) $(USER_C_OBJECTS) $(USER_START) $(USER_LIBC_OBJECTS)
 USER_ELFS := $(USER_ASM_OBJECTS:.S.o=.elf) $(USER_C_OBJECTS:.c.o=.elf)
 USER_IMAGES := $(patsubst build/user/%.elf,build/user/images/%.o,$(USER_ELFS))
-KERNEL_OBJECTS := $(patsubst kernel/%,build/kernel/%.o,$(KERNEL_SOURCES)) $(USER_IMAGES)
+KERNEL_OBJECTS := $(patsubst kernel/%,build/kernel/%.o,$(KERNEL_SOURCES)) \
+	$(KERNEL_LIBC_OBJECTS) $(USER_IMAGES)
 KERNEL_CONFIG := $(KERNEL_COMPILE) $(USER_CFLAGS) $(TARGET_LD) $(KERNEL_OBJECTS) $(USER_OBJECTS)
 ISO := build/jmcos.iso
 CONFIG_OUTPUTS := $(KERNEL_OBJECTS) $(USER_OBJECTS) $(USER_ELFS) build/kernel.elf $(ISO)
@@ -51,7 +55,7 @@ check-tools:
 	@command -v qemu-system-x86_64
 
 format:
-	find kernel include user -type f \( -name '*.c' -o -name '*.h' \) ! -path 'kernel/limine.h' \
+	find kernel include user libc -type f \( -name '*.c' -o -name '*.h' \) ! -path 'kernel/limine.h' \
 		-exec clang-format -i {} +
 
 kernel: build/kernel.elf
@@ -69,6 +73,10 @@ build/kernel/%.S.o: kernel/%.S Makefile build/kernel.config
 	@mkdir -p $(@D)
 	$(TARGET_CC) $(TARGET_CPPFLAGS) -c $< -o $@
 
+build/libc/kernel/%.c.o: libc/%.c Makefile build/kernel.config
+	@mkdir -p $(@D)
+	$(KERNEL_COMPILE) -c $< -o $@
+
 build/kernel.elf: $(KERNEL_OBJECTS) kernel/linker.ld Makefile
 	$(TARGET_LD) -z noexecstack -T kernel/linker.ld -o $@ $(KERNEL_OBJECTS)
 
@@ -80,8 +88,12 @@ $(USER_C_OBJECTS): build/user/%.c.o: user/%.c Makefile build/kernel.config
 	@mkdir -p $(@D)
 	$(TARGET_CC) $(USER_CFLAGS) $(TARGET_CPPFLAGS) -c $< -o $@
 
+build/libc/user/%.c.o: libc/%.c Makefile build/kernel.config
+	@mkdir -p $(@D)
+	$(TARGET_CC) $(USER_CFLAGS) $(TARGET_CPPFLAGS) -c $< -o $@
+
 $(USER_ASM_OBJECTS:.S.o=.elf): build/user/%.elf: build/user/%.S.o
-$(USER_C_OBJECTS:.c.o=.elf): build/user/%.elf: $(USER_START) build/user/%.c.o
+$(USER_C_OBJECTS:.c.o=.elf): build/user/%.elf: $(USER_START) build/user/%.c.o $(USER_LIBC_OBJECTS)
 
 $(USER_ELFS): Makefile
 	$(TARGET_LD) -z noexecstack -Ttext=0x400000 -e _start -o $@ $(filter %.o,$^)
