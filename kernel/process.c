@@ -1,5 +1,5 @@
 #include "process.h"
-#include "paging.h"
+#include "syscall.h"
 
 static struct process processes[32];
 static uint64_t next_pid = 1;
@@ -27,6 +27,16 @@ struct process *process_create(
     }
 
     return NULL;
+}
+
+void process_run(
+    struct process *process, struct console *con, const struct page_allocator *allocator
+) {
+    process->state = PROCESS_RUNNING;
+    syscall_set_context(con, allocator, &process->program);
+    process->exit_status = user_enter(&process->program);
+    syscall_set_context(NULL, NULL, NULL);
+    process->state = PROCESS_ZOMBIE;
 }
 
 void process_destroy(struct page_allocator *allocator, struct process *process) {

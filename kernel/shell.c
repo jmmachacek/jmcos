@@ -3,9 +3,8 @@
 #include "console.h"
 #include "keyboard.h"
 #include "pit.h"
+#include "process.h"
 #include "shell.h"
-#include "syscall.h"
-#include "user.h"
 
 struct shell_context {
     struct console *con;
@@ -128,22 +127,20 @@ static void run_user_program(struct shell_context *ctx, const char *name, char *
         return;
     }
 
-    struct user_program program;
     size_t image_size = (uintptr_t)embedded->end - (uintptr_t)embedded->start;
-    if (!user_program_create(
-            ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, argc, argv,
-            &program
-        )) {
-        console_write(ctx->con, "failed to load user program\n");
+    struct process *process = process_create(
+        ctx->heap->allocator, ctx->heap->pml4_physical, embedded->start, image_size, argc, argv
+    );
+    if (process == NULL) {
+        console_write(ctx->con, "failed to create process\n");
         return;
     }
 
-    syscall_set_context(ctx->con, ctx->heap->allocator, &program);
-    uint64_t status = user_enter(&program);
-    syscall_set_context(NULL, NULL, NULL);
-    address_space_destroy(ctx->heap->allocator, program.pml4_physical);
-
-    console_writef(ctx->con, "user program exited with status %lu\n", status);
+    process_run(process, ctx->con, ctx->heap->allocator);
+    console_writef(
+        ctx->con, "process %lu exited with status %lu\n", process->pid, process->exit_status
+    );
+    process_destroy(ctx->heap->allocator, process);
 }
 
 static void cmd_clear(struct shell_context *ctx, char *args) {
