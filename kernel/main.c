@@ -135,6 +135,7 @@ void kernel_main(void) {
         cpu_halt();
     }
 
+    syscall_init(&con, &allocator);
     shell_run(&con, &heap);
 
     console_write(&con, "fatal: failed to allocate memory for shell input buffer\n");

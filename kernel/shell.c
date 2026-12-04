@@ -136,7 +136,7 @@ static void run_user_program(struct shell_context *ctx, const char *name, char *
         return;
     }
 
-    process_run(process, ctx->con, ctx->heap->allocator);
+    process_run(process);
     console_writef(
         ctx->con, "process %lu exited with status %lu\n", process->pid, process->exit_status
     );

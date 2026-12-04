@@ -5,6 +5,7 @@
 
 #include "keyboard.h"
 #include "paging.h"
+#include "process.h"
 #include "syscall.h"
 #include "user.h"
 
@@ -30,19 +31,17 @@ _Static_assert(offsetof(struct syscall_frame, rsp) == 144, "invalid rsp offset")
 _Static_assert(offsetof(struct syscall_frame, ss) == 152, "invalid ss offset");
 _Static_assert(sizeof(struct syscall_frame) == 160, "syscall_frame must be 160 bytes");
 
-static struct console *current_console;
-static const struct page_allocator *current_allocator;
-static const struct user_program *current_program;
+static struct console *syscall_console;
+static const struct page_allocator *syscall_allocator;
 
-void syscall_set_context(
-    struct console *con, const struct page_allocator *allocator, const struct user_program *program
-) {
-    current_console = con;
-    current_allocator = allocator;
-    current_program = program;
+void syscall_init(struct console *con, const struct page_allocator *allocator) {
+    syscall_console = con;
+    syscall_allocator = allocator;
 }
 
-static long syscall_read(uint64_t fd, uint64_t address, uint64_t length) {
+static long syscall_read(
+    const struct process *process, uint64_t fd, uint64_t address, uint64_t length
+) {
     if (fd != 0) {
         return -EBADF;
     }
@@ -52,7 +51,7 @@ static long syscall_read(uint64_t fd, uint64_t address, uint64_t length) {
     }
 
     uint8_t *dst =
-        user_address_to_kernel(current_allocator, current_program->pml4_physical, address, true);
+        user_address_to_kernel(syscall_allocator, process->program.pml4_physical, address, true);
     if (dst == NULL) {
         return -EFAULT;
     }
@@ -71,7 +70,9 @@ static long syscall_read(uint64_t fd, uint64_t address, uint64_t length) {
     }
 }
 
-static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
+static long syscall_write(
+    const struct process *process, uint64_t fd, uint64_t address, uint64_t length
+) {
     if (fd != 1 && fd != 2) {
         return -EBADF;
     }
@@ -88,7 +89,7 @@ static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
     uint64_t page = address & ~(PAGE_SIZE - 1);
     for (; page < end; page += PAGE_SIZE) {
         if (user_address_to_kernel(
-                current_allocator, current_program->pml4_physical, page, false
+                syscall_allocator, process->program.pml4_physical, page, false
             ) == NULL) {
             return -EFAULT;
         }
@@ -96,7 +97,7 @@ static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
 
     while (address < end) {
         const uint8_t *bytes = user_address_to_kernel(
-            current_allocator, current_program->pml4_physical, address, false
+            syscall_allocator, process->program.pml4_physical, address, false
         );
 
         uint64_t count = PAGE_SIZE - (address % PAGE_SIZE);
@@ -105,7 +106,7 @@ static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
         }
 
         for (uint64_t i = 0; i < count; ++i) {
-            console_putc(current_console, (char)bytes[i]);
+            console_putc(syscall_console, (char)bytes[i]);
         }
 
         address += count;
@@ -115,8 +116,9 @@ static long syscall_write(uint64_t fd, uint64_t address, uint64_t length) {
 }
 
 void syscall_dispatch(struct syscall_frame *frame) {
-    if ((frame->cs & 3) != 3 || (current_console == NULL) || (current_allocator == NULL) ||
-        (current_program == NULL)) {
+    struct process *process = process_current();
+    if ((frame->cs & 3) != 3 || (syscall_console == NULL) || (syscall_allocator == NULL) ||
+        (process == NULL)) {
         frame->rax = -EPERM;
         return;
     }
@@ -126,11 +128,11 @@ void syscall_dispatch(struct syscall_frame *frame) {
         user_leave(frame->rdi);
     }
     case SYSCALL_READ: {
-        frame->rax = syscall_read(frame->rdi, frame->rsi, frame->rdx);
+        frame->rax = syscall_read(process, frame->rdi, frame->rsi, frame->rdx);
         break;
     }
     case SYSCALL_WRITE: {
-        frame->rax = syscall_write(frame->rdi, frame->rsi, frame->rdx);
+        frame->rax = syscall_write(process, frame->rdi, frame->rsi, frame->rdx);
         break;
     }
     // unsupported syscall

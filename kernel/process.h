@@ -4,7 +4,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "console.h"
 #include "paging.h"
 #include "user.h"
 
@@ -22,14 +21,14 @@ struct process {
     uint64_t exit_status;
 };
 
+struct process *process_current(void);
+
 struct process *process_create(
     struct page_allocator *allocator, uint64_t kernel_pml4_physical, const void *image,
     size_t image_size, size_t argc, const char *const argv[]
 );
 
-void process_run(
-    struct process *process, struct console *con, const struct page_allocator *allocator
-);
+void process_run(struct process *process);
 
 void process_destroy(struct page_allocator *allocator, struct process *process);
 

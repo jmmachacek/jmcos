@@ -1,8 +1,12 @@
 #include "process.h"
-#include "syscall.h"
 
 static struct process processes[32];
 static uint64_t next_pid = 1;
+static struct process *current_process = NULL;
+
+struct process *process_current(void) {
+    return current_process;
+}
 
 struct process *process_create(
     struct page_allocator *allocator, uint64_t kernel_pml4_physical, const void *image,
@@ -29,13 +33,11 @@ struct process *process_create(
     return NULL;
 }
 
-void process_run(
-    struct process *process, struct console *con, const struct page_allocator *allocator
-) {
+void process_run(struct process *process) {
     process->state = PROCESS_RUNNING;
-    syscall_set_context(con, allocator, &process->program);
+    current_process = process;
     process->exit_status = user_enter(&process->program);
-    syscall_set_context(NULL, NULL, NULL);
+    current_process = NULL;
     process->state = PROCESS_ZOMBIE;
 }
 
