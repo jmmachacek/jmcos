@@ -1,0 +1,30 @@
+#ifndef JMCOS_PROCESS_H
+#define JMCOS_PROCESS_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "user.h"
+
+enum process_state {
+    PROCESS_UNUSED = 0,
+    PROCESS_RUNNABLE,
+    PROCESS_RUNNING,
+    PROCESS_ZOMBIE,
+};
+
+struct process {
+    uint64_t pid;
+    enum process_state state;
+    struct user_program program;
+    uint64_t exit_status;
+};
+
+struct process *process_create(
+    struct page_allocator *allocator, uint64_t kernel_pml4_physical, const void *image,
+    size_t image_size, size_t argc, const char *const argv[]
+);
+
+void process_destroy(struct page_allocator *allocator, struct process *process);
+
+#endif
