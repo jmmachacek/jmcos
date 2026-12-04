@@ -33,10 +33,14 @@ extern const uint8_t _binary_build_user_false_elf_end[];
 extern const uint8_t _binary_build_user_greet_elf_start[];
 extern const uint8_t _binary_build_user_greet_elf_end[];
 
+extern const uint8_t _binary_build_user_echo_elf_start[];
+extern const uint8_t _binary_build_user_echo_elf_end[];
+
 static const struct embedded_program programs[] = {
     {"hello", _binary_build_user_hello_elf_start, _binary_build_user_hello_elf_end},
     {"false", _binary_build_user_false_elf_start, _binary_build_user_false_elf_end},
     {"greet", _binary_build_user_greet_elf_start, _binary_build_user_greet_elf_end},
+    {"echo", _binary_build_user_echo_elf_start, _binary_build_user_echo_elf_end},
 };
 
 static const size_t n_programs = sizeof(programs) / sizeof(programs[0]);
