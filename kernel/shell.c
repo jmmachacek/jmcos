@@ -46,17 +46,13 @@ static const struct embedded_program programs[] = {
 static const size_t n_programs = sizeof(programs) / sizeof(programs[0]);
 
 static void cmd_help(struct shell_context *ctx, char *args);
-static void cmd_run(struct shell_context *ctx, char *args);
 static void cmd_clear(struct shell_context *ctx, char *args);
-static void cmd_echo(struct shell_context *ctx, char *args);
 static void cmd_uptime(struct shell_context *ctx, char *args);
 static void cmd_mem(struct shell_context *ctx, char *args);
 
 static const struct shell_command commands[] = {
     {"help", "print this help message", cmd_help},
-    {"run", "run a user program", cmd_run},
     {"clear", "clear the console", cmd_clear},
-    {"echo", "print the given arguments", cmd_echo},
     {"uptime", "show time since kernel startup", cmd_uptime},
     {"mem", "show kernel heap usage", cmd_mem},
 };
@@ -79,16 +75,22 @@ static void cmd_help(struct shell_context *ctx, char *args) {
     memset(padding, ' ', column_width);
     padding[column_width] = '\0';
 
+    console_writef(ctx->con, "Built-in commands:\n");
     for (size_t i = 0; i < n_commands; ++i) {
         const struct shell_command *command = &commands[i];
         const char *spaces = padding + strlen(command->name);
-        console_writef(ctx->con, "%s%s%s\n", command->name, spaces, command->description);
+        console_writef(ctx->con, "    %s%s%s\n", command->name, spaces, command->description);
+    }
+
+    console_writef(ctx->con, "\nUser programs:\n");
+    for (size_t i = 0; i < n_programs; ++i) {
+        console_writef(ctx->con, "    %s\n", programs[i].name);
     }
 }
 
-static void cmd_run(struct shell_context *ctx, char *args) {
-    const char *argv[64];
-    size_t argc = 0;
+static void run_user_program(struct shell_context *ctx, const char *name, char *args) {
+    const char *argv[64] = {name};
+    size_t argc = 1;
 
     char *cur = args;
     while (*cur != '\0') {
@@ -114,20 +116,15 @@ static void cmd_run(struct shell_context *ctx, char *args) {
         }
     }
 
-    if (argc == 0) {
-        console_write(ctx->con, "usage: run <program> [args...]\n");
-        return;
-    }
-
     const struct embedded_program *embedded = NULL;
     for (size_t i = 0; i < n_programs; ++i) {
-        if (strcmp(argv[0], programs[i].name) == 0) {
+        if (strcmp(name, programs[i].name) == 0) {
             embedded = &programs[i];
             break;
         }
     }
     if (embedded == NULL) {
-        console_write(ctx->con, "unknown user program\n");
+        console_writef(ctx->con, "command not found: %s\n", name);
         return;
     }
 
@@ -152,10 +149,6 @@ static void cmd_run(struct shell_context *ctx, char *args) {
 static void cmd_clear(struct shell_context *ctx, char *args) {
     (void)args;
     console_clear(ctx->con);
-}
-
-static void cmd_echo(struct shell_context *ctx, char *args) {
-    console_writef(ctx->con, "%s\n", args);
 }
 
 static void cmd_uptime(struct shell_context *ctx, char *args) {
@@ -203,7 +196,7 @@ static void shell_run_command(struct shell_context *ctx, char *line) {
         }
     }
 
-    console_write(ctx->con, "unknown command. type 'help' for available commands\n");
+    run_user_program(ctx, name, args);
 }
 
 void shell_run(struct console *con, struct kernel_heap *heap) {
