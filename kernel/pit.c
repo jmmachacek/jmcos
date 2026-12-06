@@ -1,5 +1,7 @@
 #include "pit.h"
 #include "io.h"
+#include "pic.h"
+#include "process.h"
 
 void pit_init(void) {
     // select channel 0 in periodic mode
@@ -13,8 +15,13 @@ void pit_init(void) {
 
 static volatile uint64_t timer_ticks;
 
-void pit_on_irq(void) {
+void pit_on_irq(struct cpu_context *frame) {
     ++timer_ticks;
+    pic_eoi_master();
+
+    if ((frame->cs & 3) == 3 && process_current() != NULL) {
+        process_yield(frame);
+    }
 }
 
 uint64_t pit_get_ticks(void) {

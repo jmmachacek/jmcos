@@ -28,8 +28,8 @@ user_enter:
     cld
     rep movsq
 
-.global user_context_restore
-user_context_restore:
+.global cpu_context_restore
+cpu_context_restore:
     popq %r15
     popq %r14
     popq %r13

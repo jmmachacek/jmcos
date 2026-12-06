@@ -47,12 +47,6 @@ __attribute__((used, section(".limine_requests_end"), aligned(8)))
 static volatile uint64_t end_marker[] = LIMINE_REQUESTS_END_MARKER;
 // clang-format on
 
-static __attribute__((interrupt)) void timer_handler(struct interrupt_frame *frame) {
-    (void)frame;
-    pit_on_irq();
-    pic_eoi_master();
-}
-
 static __attribute__((interrupt)) void keyboard_handler(struct interrupt_frame *frame) {
     (void)frame;
     keyboard_on_irq();
@@ -73,7 +67,7 @@ void kernel_main(void) {
     exception_init(code_selector);
 
     // interrupts
-    idt_set_interrupt_gate(0x20, (uintptr_t)timer_handler, code_selector, 0);
+    idt_set_interrupt_gate(0x20, (uintptr_t)pit_entry, code_selector, 0);
     idt_set_interrupt_gate(0x21, (uintptr_t)keyboard_handler, code_selector, 0);
     idt_set_interrupt_gate(SYSCALL_VECTOR, (uintptr_t)syscall_entry, code_selector, 3);
 

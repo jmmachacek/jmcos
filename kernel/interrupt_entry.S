@@ -1,6 +1,5 @@
 .section .text
-.global syscall_entry
-syscall_entry:
+.macro interrupt_entry handler
     pushq %rax
     pushq %rbx
     pushq %rcx
@@ -19,8 +18,16 @@ syscall_entry:
 
     cld
     movq %rsp, %rdi
-    call syscall_dispatch
+    call \handler
+    jmp cpu_context_restore
+.endm
 
-    jmp user_context_restore
+.global syscall_entry
+syscall_entry:
+    interrupt_entry syscall_dispatch
+
+.global pit_entry
+pit_entry:
+    interrupt_entry pit_on_irq
 
 .section .note.GNU-stack,"",@progbits
