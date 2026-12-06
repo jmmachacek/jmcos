@@ -4,6 +4,7 @@
 static struct process processes[32];
 static uint64_t next_pid = 1;
 static struct process *current_process = NULL;
+static size_t next_process_index = 0;
 
 struct process *process_current(void) {
     return current_process;
@@ -43,11 +44,30 @@ struct process *process_create(
 
 void process_run(struct process *process) {
     while (process->state == PROCESS_RUNNABLE) {
+        process_schedule();
+    }
+}
+
+bool process_schedule(void) {
+    size_t processes_capacity = sizeof(processes) / sizeof(processes[0]);
+
+    for (size_t i = 0; i < processes_capacity; ++i) {
+        struct process *process = &processes[next_process_index++];
+        if (next_process_index == processes_capacity) {
+            next_process_index = 0;
+        }
+        if (process->state != PROCESS_RUNNABLE) {
+            continue;
+        }
+
         process->state = PROCESS_RUNNING;
         current_process = process;
         user_enter(process->program.pml4_physical, &process->context);
         current_process = NULL;
+
+        return true;
     }
+    return false;
 }
 
 _Noreturn void process_exit(uint64_t status) {

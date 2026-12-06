@@ -1,6 +1,7 @@
 #ifndef JMCOS_PROCESS_H
 #define JMCOS_PROCESS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -31,6 +32,8 @@ struct process *process_create(
 );
 
 void process_run(struct process *process);
+
+bool process_schedule(void);
 
 _Noreturn void process_exit(uint64_t status);
 
