@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+#include "cpu.h"
 #include "paging.h"
 
 #define USER_STACK_TOP 0x800000ULL
@@ -19,8 +20,8 @@ bool user_program_create(
     size_t image_size, size_t argc, const char *const argv[], struct user_program *out
 );
 
-uint64_t user_enter(const struct user_program *program);
+void user_enter(uint64_t pml4_physical, const struct cpu_context *context);
 
-_Noreturn void user_leave(uint64_t status);
+_Noreturn void user_leave(void);
 
 #endif

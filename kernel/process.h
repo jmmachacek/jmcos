@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "cpu.h"
 #include "paging.h"
 #include "user.h"
 
@@ -19,6 +20,7 @@ struct process {
     enum process_state state;
     struct user_program program;
     uint64_t exit_status;
+    struct cpu_context context;
 };
 
 struct process *process_current(void);
@@ -29,6 +31,10 @@ struct process *process_create(
 );
 
 void process_run(struct process *process);
+
+_Noreturn void process_exit(uint64_t status);
+
+_Noreturn void process_yield(const struct cpu_context *context);
 
 void process_destroy(struct page_allocator *allocator, struct process *process);
 

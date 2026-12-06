@@ -2,11 +2,11 @@
 #include "cpu.h"
 #include "debug.h"
 #include "idt.h"
-#include "user.h"
+#include "process.h"
 
 static _Noreturn void finish_exception(const struct interrupt_frame *frame, uint64_t vector) {
     if ((frame->cs & 3ULL) == 3ULL) {
-        user_leave(128ULL + vector);
+        process_exit(128ULL + vector);
     }
     cpu_halt();
 }

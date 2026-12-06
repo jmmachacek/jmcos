@@ -1,3 +1,5 @@
+#include "cpu.h"
+
 .section .bss
 .p2align 3
 saved_kernel_rsp:
@@ -6,10 +8,6 @@ saved_kernel_rsp:
 .section .text
 .global user_enter
 user_enter:
-    movq 8(%rdi), %rsi  # entry
-    movq 16(%rdi), %rdx # stack_pointer
-    movq (%rdi), %rdi   # pml4_physical
-
     pushfq
     cli
     pushq %rbp
@@ -24,33 +22,34 @@ user_enter:
     movq %rsp, saved_kernel_rsp(%rip)
     movq %rdi, %cr3
 
-    pushq $0x1b
-    pushq %rdx
-    pushq $0x202
-    pushq $0x23
-    pushq %rsi
+    subq $CPU_CONTEXT_SIZE, %rsp
+    movq %rsp, %rdi
+    movl $(CPU_CONTEXT_SIZE >> 3), %ecx
+    cld
+    rep movsq
 
-    xorl %eax, %eax
-    xorl %ebx, %ebx
-    xorl %ecx, %ecx
-    xorl %edx, %edx
-    xorl %esi, %esi
-    xorl %edi, %edi
-    xorl %ebp, %ebp
-    xorl %r8d, %r8d
-    xorl %r9d, %r9d
-    xorl %r10d, %r10d
-    xorl %r11d, %r11d
-    xorl %r12d, %r12d
-    xorl %r13d, %r13d
-    xorl %r14d, %r14d
-    xorl %r15d, %r15d
+.global user_context_restore
+user_context_restore:
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %r11
+    popq %r10
+    popq %r9
+    popq %r8
+    popq %rdi
+    popq %rsi
+    popq %rbp
+    popq %rdx
+    popq %rcx
+    popq %rbx
+    popq %rax
     iretq
 
 .global user_leave
 user_leave:
     cli
-    movq %rdi, %rax
     movq saved_kernel_rsp(%rip), %rsp
     popq %rcx
     movq %rcx, %cr3

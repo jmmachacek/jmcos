@@ -7,29 +7,6 @@
 #include "paging.h"
 #include "process.h"
 #include "syscall.h"
-#include "user.h"
-
-_Static_assert(offsetof(struct syscall_frame, r15) == 0, "invalid r15 offset");
-_Static_assert(offsetof(struct syscall_frame, r14) == 8, "invalid r14 offset");
-_Static_assert(offsetof(struct syscall_frame, r13) == 16, "invalid r13 offset");
-_Static_assert(offsetof(struct syscall_frame, r12) == 24, "invalid r12 offset");
-_Static_assert(offsetof(struct syscall_frame, r11) == 32, "invalid r11 offset");
-_Static_assert(offsetof(struct syscall_frame, r10) == 40, "invalid r10 offset");
-_Static_assert(offsetof(struct syscall_frame, r9) == 48, "invalid r9 offset");
-_Static_assert(offsetof(struct syscall_frame, r8) == 56, "invalid r8 offset");
-_Static_assert(offsetof(struct syscall_frame, rdi) == 64, "invalid rdi offset");
-_Static_assert(offsetof(struct syscall_frame, rsi) == 72, "invalid rsi offset");
-_Static_assert(offsetof(struct syscall_frame, rbp) == 80, "invalid rbp offset");
-_Static_assert(offsetof(struct syscall_frame, rdx) == 88, "invalid rdx offset");
-_Static_assert(offsetof(struct syscall_frame, rcx) == 96, "invalid rcx offset");
-_Static_assert(offsetof(struct syscall_frame, rbx) == 104, "invalid rbx offset");
-_Static_assert(offsetof(struct syscall_frame, rax) == 112, "invalid rax offset");
-_Static_assert(offsetof(struct syscall_frame, rip) == 120, "invalid rip offset");
-_Static_assert(offsetof(struct syscall_frame, cs) == 128, "invalid cs offset");
-_Static_assert(offsetof(struct syscall_frame, rflags) == 136, "invalid rflags offset");
-_Static_assert(offsetof(struct syscall_frame, rsp) == 144, "invalid rsp offset");
-_Static_assert(offsetof(struct syscall_frame, ss) == 152, "invalid ss offset");
-_Static_assert(sizeof(struct syscall_frame) == 160, "syscall_frame must be 160 bytes");
 
 static struct console *syscall_console;
 static const struct page_allocator *syscall_allocator;
@@ -115,7 +92,7 @@ static long syscall_write(
     return length;
 }
 
-void syscall_dispatch(struct syscall_frame *frame) {
+void syscall_dispatch(struct cpu_context *frame) {
     struct process *process = process_current();
     if ((frame->cs & 3) != 3 || (syscall_console == NULL) || (syscall_allocator == NULL) ||
         (process == NULL)) {
@@ -125,7 +102,7 @@ void syscall_dispatch(struct syscall_frame *frame) {
 
     switch (frame->rax) {
     case SYSCALL_EXIT: {
-        user_leave(frame->rdi);
+        process_exit(frame->rdi);
     }
     case SYSCALL_READ: {
         frame->rax = syscall_read(process, frame->rdi, frame->rsi, frame->rdx);
@@ -134,6 +111,10 @@ void syscall_dispatch(struct syscall_frame *frame) {
     case SYSCALL_WRITE: {
         frame->rax = syscall_write(process, frame->rdi, frame->rsi, frame->rdx);
         break;
+    }
+    case SYSCALL_YIELD: {
+        frame->rax = 0;
+        process_yield(frame);
     }
     // unsupported syscall
     default: {

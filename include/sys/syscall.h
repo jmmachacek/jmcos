@@ -6,5 +6,6 @@
 #define SYSCALL_EXIT 0
 #define SYSCALL_READ 1
 #define SYSCALL_WRITE 2
+#define SYSCALL_YIELD 3
 
 #endif

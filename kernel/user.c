@@ -5,11 +5,6 @@
 #include "paging.h"
 #include "user.h"
 
-_Static_assert(offsetof(struct user_program, pml4_physical) == 0, "invalid pml4_physical offset");
-_Static_assert(offsetof(struct user_program, entry) == 8, "invalid entry offset");
-_Static_assert(offsetof(struct user_program, stack_pointer) == 16, "invalid stack_pointer offset");
-_Static_assert(sizeof(struct user_program) == 24, "user_program must be 24 bytes");
-
 static bool map_user_page(
     struct page_allocator *allocator, uint64_t pml4_physical, uint64_t virtual_address,
     uint64_t flags, size_t page_offset, const void *data, size_t data_size

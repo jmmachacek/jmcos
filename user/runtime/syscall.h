@@ -28,4 +28,8 @@ static inline long write(int fd, const void *buffer, size_t count) {
     return raw_syscall3(SYSCALL_WRITE, (unsigned long)fd, (uintptr_t)buffer, count);
 }
 
+static inline void yield(void) {
+    raw_syscall3(SYSCALL_YIELD, 0, 0, 0);
+}
+
 #endif

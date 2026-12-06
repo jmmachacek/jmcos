@@ -21,21 +21,6 @@ syscall_entry:
     movq %rsp, %rdi
     call syscall_dispatch
 
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %r11
-    popq %r10
-    popq %r9
-    popq %r8
-    popq %rdi
-    popq %rsi
-    popq %rbp
-    popq %rdx
-    popq %rcx
-    popq %rbx
-    popq %rax
-    iretq
+    jmp user_context_restore
 
 .section .note.GNU-stack,"",@progbits

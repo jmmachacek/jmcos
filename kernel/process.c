@@ -1,4 +1,5 @@
 #include "process.h"
+#include "gdt.h"
 
 static struct process processes[32];
 static uint64_t next_pid = 1;
@@ -25,6 +26,13 @@ struct process *process_create(
         }
 
         process->pid = next_pid++;
+        process->context = (struct cpu_context){
+            .rip = process->program.entry,
+            .cs = GDT_USER_CODE_SELECTOR,
+            .rflags = 0x202,
+            .rsp = process->program.stack_pointer,
+            .ss = GDT_USER_DATA_SELECTOR,
+        };
         process->state = PROCESS_RUNNABLE;
 
         return process;
@@ -34,11 +42,24 @@ struct process *process_create(
 }
 
 void process_run(struct process *process) {
-    process->state = PROCESS_RUNNING;
-    current_process = process;
-    process->exit_status = user_enter(&process->program);
-    current_process = NULL;
-    process->state = PROCESS_ZOMBIE;
+    while (process->state == PROCESS_RUNNABLE) {
+        process->state = PROCESS_RUNNING;
+        current_process = process;
+        user_enter(process->program.pml4_physical, &process->context);
+        current_process = NULL;
+    }
+}
+
+_Noreturn void process_exit(uint64_t status) {
+    current_process->exit_status = status;
+    current_process->state = PROCESS_ZOMBIE;
+    user_leave();
+}
+
+_Noreturn void process_yield(const struct cpu_context *context) {
+    current_process->context = *context;
+    current_process->state = PROCESS_RUNNABLE;
+    user_leave();
 }
 
 void process_destroy(struct page_allocator *allocator, struct process *process) {
