@@ -122,6 +122,62 @@ bool address_space_create(
     return true;
 }
 
+static bool clone_user_table(
+    struct page_allocator *allocator, uint64_t src_physical, uint64_t dst_physical, unsigned level
+) {
+    const uint64_t *src_table = (const uint64_t *)(src_physical + allocator->hhdm_offset);
+    uint64_t *dst_table = (uint64_t *)(dst_physical + allocator->hhdm_offset);
+    size_t count = level == 4 ? 256 : 512;
+
+    for (size_t i = 0; i < count; ++i) {
+        uint64_t entry = src_table[i];
+        if (!(entry & PAGE_PRESENT)) {
+            continue;
+        }
+        if (!(entry & PAGE_USER) || (level > 1 && (entry & PAGE_HUGE))) {
+            return false;
+        }
+
+        uint64_t src_child = entry & PAGE_ADDRESS_MASK;
+        uint64_t dst_child;
+        if (!page_alloc(allocator, &dst_child)) {
+            return false;
+        }
+
+        void *dst = (void *)(dst_child + allocator->hhdm_offset);
+        if (level == 1) {
+            const void *src = (const void *)(src_child + allocator->hhdm_offset);
+            memcpy(dst, src, PAGE_SIZE);
+        } else {
+            page_zero(dst);
+        }
+
+        dst_table[i] = dst_child | (entry & ~PAGE_ADDRESS_MASK);
+        if (level > 1 && !clone_user_table(allocator, src_child, dst_child, level - 1)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool address_space_clone(
+    struct page_allocator *allocator, uint64_t src_pml4_physical, uint64_t *pml4_physical_out
+) {
+    uint64_t pml4_physical;
+    if (!address_space_create(allocator, src_pml4_physical, &pml4_physical)) {
+        return false;
+    }
+
+    if (!clone_user_table(allocator, src_pml4_physical, pml4_physical, 4)) {
+        address_space_destroy(allocator, pml4_physical);
+        return false;
+    }
+
+    *pml4_physical_out = pml4_physical;
+    return true;
+}
+
 static void free_user_table(
     struct page_allocator *allocator, uint64_t table_physical, unsigned level
 ) {

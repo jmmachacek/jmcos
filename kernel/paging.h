@@ -42,6 +42,10 @@ bool address_space_create(
     struct page_allocator *allocator, uint64_t kernel_pml4_physical, uint64_t *pml4_physical_out
 );
 
+bool address_space_clone(
+    struct page_allocator *allocator, uint64_t src_pml4_physical, uint64_t *pml4_physical_out
+);
+
 void address_space_destroy(struct page_allocator *allocator, uint64_t pml4_physical);
 
 uint8_t *user_address_to_kernel(
