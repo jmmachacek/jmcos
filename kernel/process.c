@@ -43,9 +43,15 @@ struct process *process_create(
 }
 
 void process_run(struct process *process) {
-    while (process->state == PROCESS_RUNNABLE) {
-        process_schedule();
+    __asm__ volatile("cli" : : : "memory");
+
+    while (process->state != PROCESS_ZOMBIE) {
+        if (!process_schedule()) {
+            __asm__ volatile("sti\n\thlt\n\tcli" : : : "memory");
+        }
     }
+
+    __asm__ volatile("sti" : : : "memory");
 }
 
 bool process_schedule(void) {
@@ -85,4 +91,26 @@ _Noreturn void process_yield(const struct cpu_context *context) {
 void process_destroy(struct page_allocator *allocator, struct process *process) {
     address_space_destroy(allocator, process->program.pml4_physical);
     *process = (struct process){0};
+}
+
+_Noreturn void process_block(const struct cpu_context *context, enum process_wait_reason reason) {
+    current_process->context = *context;
+    current_process->wait_reason = reason;
+    current_process->state = PROCESS_BLOCKED;
+    user_leave();
+}
+
+struct process *process_find_waiter(enum process_wait_reason reason) {
+    for (size_t i = 0; i < sizeof(processes) / sizeof(processes[0]); ++i) {
+        struct process *process = &processes[i];
+        if (process->state == PROCESS_BLOCKED && process->wait_reason == reason) {
+            return process;
+        }
+    }
+    return NULL;
+}
+
+void process_wake(struct process *process) {
+    process->wait_reason = PROCESS_WAIT_NONE;
+    process->state = PROCESS_RUNNABLE;
 }

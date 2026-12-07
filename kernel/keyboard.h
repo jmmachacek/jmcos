@@ -14,4 +14,6 @@ enum keyboard_key {
 
 bool keyboard_read_key(int *out);
 
+bool keyboard_read_char(uint8_t *out);
+
 #endif

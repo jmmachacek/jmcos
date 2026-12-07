@@ -50,6 +50,7 @@ static volatile uint64_t end_marker[] = LIMINE_REQUESTS_END_MARKER;
 static __attribute__((interrupt)) void keyboard_handler(struct interrupt_frame *frame) {
     (void)frame;
     keyboard_on_irq();
+    syscall_wake_input();
     pic_eoi_master();
 }
 

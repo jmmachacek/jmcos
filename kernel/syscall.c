@@ -16,9 +16,11 @@ void syscall_init(struct console *con, const struct page_allocator *allocator) {
     syscall_allocator = allocator;
 }
 
-static long syscall_read(
-    const struct process *process, uint64_t fd, uint64_t address, uint64_t length
-) {
+static long syscall_read(const struct process *process, const struct cpu_context *frame) {
+    uint64_t fd = frame->rdi;
+    uint64_t address = frame->rsi;
+    uint64_t length = frame->rdx;
+
     if (fd != 0) {
         return -EBADF;
     }
@@ -33,18 +35,11 @@ static long syscall_read(
         return -EFAULT;
     }
 
-    for (;;) {
-        int key;
-        if (!keyboard_read_key(&key)) {
-            __asm__ volatile("sti\n\thlt\n\tcli" : : : "memory");
-            continue;
-        }
-
-        if (key >= 0 && key <= 0x7f) {
-            *dst = (uint8_t)key;
-            return 1;
-        }
+    if (keyboard_read_char(dst)) {
+        return 1;
     }
+
+    process_block(frame, PROCESS_WAIT_INPUT);
 }
 
 static long syscall_write(
@@ -105,7 +100,7 @@ void syscall_dispatch(struct cpu_context *frame) {
         process_exit(frame->rdi);
     }
     case SYSCALL_READ: {
-        frame->rax = syscall_read(process, frame->rdi, frame->rsi, frame->rdx);
+        frame->rax = syscall_read(process, frame);
         break;
     }
     case SYSCALL_WRITE: {
@@ -121,5 +116,28 @@ void syscall_dispatch(struct cpu_context *frame) {
         frame->rax = -ENOSYS;
         break;
     }
+    }
+}
+
+void syscall_wake_input(void) {
+    for (;;) {
+        struct process *process = process_find_waiter(PROCESS_WAIT_INPUT);
+        if (process == NULL) {
+            break;
+        }
+
+        uint8_t *dst = user_address_to_kernel(
+            syscall_allocator, process->program.pml4_physical, process->context.rsi, true
+        );
+        if (dst == NULL) {
+            process->context.rax = -EFAULT;
+        } else {
+            if (!keyboard_read_char(dst)) {
+                return;
+            }
+            process->context.rax = 1;
+        }
+
+        process_wake(process);
     }
 }

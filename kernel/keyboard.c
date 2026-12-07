@@ -209,3 +209,14 @@ bool keyboard_read_key(int *out) {
 
     return false;
 }
+
+bool keyboard_read_char(uint8_t *out) {
+    int key;
+    while (keyboard_read_key(&key)) {
+        if (key >= 0 && key <= 0x7f) {
+            *out = (uint8_t)key;
+            return true;
+        }
+    }
+    return false;
+}

@@ -13,12 +13,19 @@ enum process_state {
     PROCESS_UNUSED = 0,
     PROCESS_RUNNABLE,
     PROCESS_RUNNING,
+    PROCESS_BLOCKED,
     PROCESS_ZOMBIE,
+};
+
+enum process_wait_reason {
+    PROCESS_WAIT_NONE = 0,
+    PROCESS_WAIT_INPUT,
 };
 
 struct process {
     uint64_t pid;
     enum process_state state;
+    enum process_wait_reason wait_reason;
     struct user_program program;
     uint64_t exit_status;
     struct cpu_context context;
@@ -40,5 +47,11 @@ _Noreturn void process_exit(uint64_t status);
 _Noreturn void process_yield(const struct cpu_context *context);
 
 void process_destroy(struct page_allocator *allocator, struct process *process);
+
+_Noreturn void process_block(const struct cpu_context *context, enum process_wait_reason reason);
+
+struct process *process_find_waiter(enum process_wait_reason reason);
+
+void process_wake(struct process *process);
 
 #endif
